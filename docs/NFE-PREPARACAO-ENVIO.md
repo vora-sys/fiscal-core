@@ -24,6 +24,8 @@ O cliente confere identidade/schema/nome da configuração e fingerprint do cert
 
 A guarda deve **lançar exceção** para negar. A aplicação revalida origem/tenant/licença, configuração/certificado/regras, posse/fence, escritor, identidade e hashes do artefato; registra o marcador atomicamente em transação curta e retorna somente após commit. Resposta booleana não é contrato de autorização. Não manter transação/locks durante I/O.
 
+`NFeEmissionClient` entrega à guarda um argumento string `requestHash`: o SHA-256 do lote que `OperationTools` acabou de conferir contra os bytes efetivos. Um consumidor que vincula manifesto deve comparar esse argumento ao hash durável, além de conferir seu objeto preparado. Isso recusa uma troca acidental entre o payload do cliente e um callback montado para outro lote. Closures PHP anteriores sem parâmetros continuam podendo ignorar o argumento; guardas de manifesto devem exigi-lo. Não é um hash fornecido por cliente HTTP.
+
 ```php
 // Tipos em sabbajohn\FiscalCore\Runtime; argumentos fornecidos pela aplicação autorizada.
 $prepared = (new NFeEmissionPreparer)->prepare(

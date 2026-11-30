@@ -27,8 +27,9 @@ final class NFeEmissionClient
             static function (OperationTools $tools) use ($prepared, $beforeSend, $interpreter): NFeSubmissionResult {
                 $effectStarted = false;
                 try {
-                    $response = $tools->submitPrepared($prepared, static function () use ($beforeSend, &$effectStarted): void {
-                        $beforeSend();
+                    $response = $tools->submitPrepared($prepared, static function () use ($beforeSend, $prepared, &$effectStarted): void {
+                        // OperationTools compared these exact batch bytes before this boundary.
+                        $beforeSend($prepared->requestHash);
                         $effectStarted = true;
                     });
                 } catch (\Throwable $error) {

@@ -60,7 +60,8 @@ final class NFeEmissionClientTest extends TestCase
             return $soap;
         });
         $client = new NFeEmissionClient(new NFeRuntime($factory));
-        $result = $client->transmit(F::configuration(), $material, new DateTimeImmutable, $prepared, static function () use (&$order): void {
+        $result = $client->transmit(F::configuration(), $material, new DateTimeImmutable, $prepared, static function (string $requestHash) use ($prepared, &$order): void {
+            self::assertSame($prepared->requestHash, $requestHash);
             $order[] = 'guard';
         });
         self::assertSame(NFeOperationState::Authorized, $result->result->state);
