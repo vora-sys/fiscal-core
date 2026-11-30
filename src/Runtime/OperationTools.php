@@ -15,6 +15,39 @@ final class OperationTools extends Tools implements \JsonSerializable
 
     private bool $submissionAttempted = false;
 
+    private bool $rawQuery = false;
+
+    private bool $queryAttempted = false;
+
+    private ?\Closure $queryGuard = null;
+
+    /** Keep exactly the bytes delivered by SOAP, including invalid/oversized bodies. */
+    public function queryReceipt(string $receipt, int $environment, callable $beforeQuery): string
+    {
+        return $this->queryRaw(fn (): string => $this->sefazConsultaRecibo($receipt, $environment), $beforeQuery);
+    }
+
+    public function queryKey(string $key, int $environment, callable $beforeQuery): string
+    {
+        return $this->queryRaw(fn (): string => $this->sefazConsultaChave($key, $environment), $beforeQuery);
+    }
+
+    private function queryRaw(\Closure $query, callable $beforeQuery): string
+    {
+        if ($this->queryAttempted) {
+            throw new RuntimeException('NFe query already attempted in this operation.');
+        }
+        $this->queryAttempted = true;
+        $this->rawQuery = true;
+        $this->queryGuard = \Closure::fromCallable($beforeQuery);
+        try {
+            return $query();
+        } finally {
+            $this->rawQuery = false;
+            $this->queryGuard = null;
+        }
+    }
+
     /** Called only by the narrow client; guard runs after NFePHP validation, before SOAP. */
     public function submitPrepared(NFePreparedEmission $prepared, callable $beforeSend): string
     {
@@ -46,6 +79,19 @@ final class OperationTools extends Tools implements \JsonSerializable
 
             // Parent normalizes whitespace/encoding, which would alter retained evidence
             // and could shrink an oversized response before the interpreter's byte guard.
+            return (string) $this->soap->send($this->urlService, $this->urlMethod, $this->urlAction,
+                SOAP_1_2, $parameters, $this->soapnamespaces, $request, $this->objHeader);
+        }
+
+        if ($this->rawQuery) {
+            $payload = $parameters['nfeDadosMsg'] ?? null;
+            if (! is_string($payload) || $this->lastRequest !== $payload
+                || $request !== '<nfeDadosMsg xmlns="'.$this->urlNamespace.'">'.$payload.'</nfeDadosMsg>') {
+                throw new RuntimeException('NFe query request differs from validated bytes.');
+            }
+            $this->checkSoap();
+            ($this->queryGuard)(hash('sha256', $payload));
+
             return (string) $this->soap->send($this->urlService, $this->urlMethod, $this->urlAction,
                 SOAP_1_2, $parameters, $this->soapnamespaces, $request, $this->objHeader);
         }

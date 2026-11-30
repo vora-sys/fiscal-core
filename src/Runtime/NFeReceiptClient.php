@@ -18,6 +18,18 @@ final class NFeReceiptClient
         NFeExpectedDocument $expected,
         string $receipt,
     ): NFeOperationResult {
+        return $this->observe($configuration, $certificate, $at, $expected, $receipt)->result;
+    }
+
+    /** Preserves bounded raw evidence for caller-owned durable reconciliation. */
+    public function observe(
+        NFeConfiguration $configuration,
+        PfxMaterial $certificate,
+        DateTimeImmutable $at,
+        NFeExpectedDocument $expected,
+        string $receipt,
+        ?callable $beforeQuery = null,
+    ): NFeQueryResult {
         $expected->assertConfiguration($configuration);
         if ($configuration->model !== 55 || ! preg_match('/^[0-9]{15}$/D', $receipt)) {
             throw new RuntimeException('Invalid NFe receipt query.');
@@ -25,14 +37,24 @@ final class NFeReceiptClient
         $interpreter = new NFeResponseInterpreter($configuration->schema);
 
         return $this->runtime->execute($configuration, $certificate, $at,
-            static function (OperationTools $tools) use ($expected, $receipt, $interpreter): NFeOperationResult {
+            static function (OperationTools $tools) use ($expected, $receipt, $interpreter, $beforeQuery): NFeQueryResult {
+                $queryStarted = false;
                 try {
-                    $response = $tools->sefazConsultaRecibo($receipt, $expected->environment);
-                } catch (\Throwable) {
-                    return $interpreter->transportFailure();
+                    $response = $tools->queryReceipt($receipt, $expected->environment, static function (string $hash) use ($beforeQuery, &$queryStarted): void {
+                        if ($beforeQuery !== null) {
+                            $beforeQuery($hash);
+                        }
+                        $queryStarted = true;
+                    });
+                } catch (\Throwable $error) {
+                    if (! $queryStarted) {
+                        throw $error;
+                    }
+
+                    return new NFeQueryResult($interpreter->transportFailure(), null);
                 }
 
-                return $interpreter->receipt($response, $expected, $receipt);
+                return new NFeQueryResult($interpreter->receipt($response, $expected, $receipt), $response);
             });
     }
 }

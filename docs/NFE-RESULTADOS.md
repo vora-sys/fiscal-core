@@ -25,7 +25,9 @@ Fontes de semântica e leiaute: [NFeAutorizacao](https://moc.sped.fazenda.pr.gov
 
 `NFeReceiptClient::query(configuration, certificate, at, expected, receipt)` executa uma única chamada real a `Tools::sefazConsultaRecibo`. Antes de abrir PFX/transporte confere chave/emitente/UF/modelo/ambiente da configuração, modelo55 e recibo de15dígitos. Não oferece emissão, cancelamento, impressão ou operações genéricas. NFC-e não recebe consulta assíncrona presumida.
 
-O runtime cria Tools/SOAP/certificado por operação e remove seu diretório privado em `finally`. Erro de bootstrap continua sendo exceção sanitizada; falha dentro da operação de consulta vira `unknown/transport_outcome_unknown`, sem reter mensagem/URL/segredo da exceção. Nenhuma chamada faz retry automático. A aplicação decide autorização, agendamento, timeouts compatíveis com lease, reconciliação e persistência.
+O runtime cria Tools/SOAP/certificado por operação e remove seu diretório privado em `finally`. Erro anterior à chamada continua sendo exceção; falha do transporte depois da guarda vira `unknown/transport_outcome_unknown`, sem reter mensagem/URL/segredo da exceção. Nenhuma chamada faz retry automático. A aplicação decide autorização, agendamento, timeouts compatíveis com lease, reconciliação e persistência.
+
+`observe` conserva também evidência bruta limitada e permite guarda na borda do SOAP; `NFeKeyClient` fornece consulta por chave preparada para timeout sem recibo. Contrato e limites em [NFE-CONSULTA-RECUPERACAO.md](NFE-CONSULTA-RECUPERACAO.md).
 
 ```php
 $client = new NFeReceiptClient(new NFeRuntime(new CurlSoapTransportFactory(30)));

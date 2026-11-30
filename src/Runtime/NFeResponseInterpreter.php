@@ -30,7 +30,7 @@ final class NFeResponseInterpreter
         }
         $package = dirname((new ReflectionClass(Tools::class))->getFileName(), 2);
         $this->schemaDirectory = $package.'/schemes/'.$schema;
-        foreach (['retEnviNFe', 'retConsReciNFe'] as $root) {
+        foreach (['retEnviNFe', 'retConsReciNFe', 'retConsSitNFe'] as $root) {
             if (! is_file($this->schemaDirectory.'/'.$root.'_v4.00.xsd')) {
                 throw new RuntimeException('Requested response schema is not installed.');
             }
@@ -49,6 +49,56 @@ final class NFeResponseInterpreter
         }
 
         return $this->interpret($xml, $expected, $receipt);
+    }
+
+    /** Query absence/rejection/cancellation is never an emission rejection or permission to resend. */
+    public function key(string $xml, NFeExpectedDocument $expected): NFeOperationResult
+    {
+        $root = $this->load($xml, 'retConsSitNFe');
+        if ($root === null) {
+            return $this->unknown('response_invalid');
+        }
+        if ($this->value($root, 'tpAmb') !== (string) $expected->environment) {
+            return $this->unknown('response_environment_mismatch');
+        }
+        if ($this->value($root, 'chNFe') !== $expected->accessKey) {
+            return $this->unknown('response_key_mismatch');
+        }
+        if ($this->value($root, 'cUF') !== substr($expected->accessKey, 0, 2)) {
+            return $this->unknown('response_uf_mismatch');
+        }
+        $status = $this->value($root, 'cStat');
+        // Event/cancellation projection requires its own operation-specific contract.
+        if (! in_array($status, ['100', '150', '110'], true)) {
+            return $this->unknown('query_state_requires_reconciliation', $status);
+        }
+        $protocols = $this->children($root, 'protNFe');
+        if (count($protocols) !== 1 || $this->children($root, 'procEventoNFe') !== []
+            || $this->children($root, 'retCancNFe') !== []) {
+            return $this->unknown('query_protocol_missing_or_ambiguous', $status);
+        }
+        $info = $this->children($protocols[0], 'infProt')[0];
+        if ($this->value($info, 'chNFe') !== $expected->accessKey) {
+            return $this->unknown('protocol_key_mismatch', $status);
+        }
+        if ($this->value($info, 'tpAmb') !== (string) $expected->environment) {
+            return $this->unknown('protocol_environment_mismatch', $status);
+        }
+        $documentStatus = $this->value($info, 'cStat');
+        if ($documentStatus !== $status) {
+            return $this->unknown('query_protocol_status_mismatch', $status, $documentStatus);
+        }
+        $digest = $this->value($info, 'digVal');
+        if ($digest !== null && ! hash_equals($expected->digestValue, $digest)) {
+            return $this->unknown('protocol_digest_mismatch', $status, $documentStatus);
+        }
+        $number = $this->value($info, 'nProt');
+        if ($number === null || ($status !== '110' && $digest === null)) {
+            return $this->unknown('protocol_evidence_incomplete', $status, $documentStatus);
+        }
+
+        return new NFeOperationResult($status === '110' ? NFeOperationState::Denied : NFeOperationState::Authorized,
+            'document_protocol', $status, $documentStatus, protocol: $number, receivedAt: $this->value($info, 'dhRecbto'));
     }
 
     /** No exception/URL/message from a transport is retained. Never retries. */
@@ -200,7 +250,11 @@ final class NFeResponseInterpreter
             return array_values(array_filter(iterator_to_array($node->childNodes), static fn ($child) => $child instanceof DOMElement));
         };
         $body = $elements($bodies[0]);
-        $service = $rootName === 'retEnviNFe' ? 'NFeAutorizacao4' : 'NFeRetAutorizacao4';
+        $service = match ($rootName) {
+            'retEnviNFe' => 'NFeAutorizacao4',
+            'retConsReciNFe' => 'NFeRetAutorizacao4',
+            'retConsSitNFe' => 'NFeConsultaProtocolo4',
+        };
         if (count($body) !== 1 || $body[0]->localName !== 'nfeResultMsg'
             || $body[0]->namespaceURI !== self::NS.'/wsdl/'.$service) {
             return null;

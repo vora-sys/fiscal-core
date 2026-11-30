@@ -128,6 +128,36 @@ final class NFeReceiptClientTest extends TestCase
         $client->query($config, new PfxMaterial(new SecretValue('invalid'), new SecretValue('do-not-leak')), new DateTimeImmutable, $expected, '351000000000001');
     }
 
+    public function test_observe_preserves_exact_receipt_response_and_oversize_hash_without_exposing_xml(): void
+    {
+        $expected = $this->expected('11111111000111', 2);
+        $receipt = '351000000000001';
+        $xml = $this->authorized($expected, $receipt);
+        $material = $this->material('11111111000111');
+        foreach ([" \n".$xml." \n", str_repeat(' ', 1048576).$xml, null] as $raw) {
+            $factory = new ReceiptTestTransportFactory(function () use ($raw): SoapInterface {
+                $soap = $this->createMock(SoapInterface::class);
+                $soap->expects(self::once())->method('send')->willReturnCallback(static function () use ($raw): string {
+                    if ($raw === null) {
+                        throw new \LogicException('do-not-leak');
+                    }
+
+                    return $raw;
+                });
+
+                return $soap;
+            });
+            $observation = (new NFeReceiptClient(new NFeRuntime($factory)))->observe($this->configuration('11111111000111', 2), $material, new DateTimeImmutable, $expected, $receipt);
+            $bounded = $raw !== null && strlen($raw) <= 1048576;
+            self::assertSame($bounded ? NFeOperationState::Authorized : NFeOperationState::Unknown, $observation->result->state);
+            self::assertSame($bounded ? $raw : null, $observation->responseXml());
+            self::assertSame($raw === null ? null : hash('sha256', $raw), $observation->responseHash);
+            self::assertSame($raw === null ? null : strlen($raw), $observation->responseBytes);
+            self::assertStringNotContainsString('retConsReciNFe', json_encode($observation, JSON_THROW_ON_ERROR));
+            self::assertStringNotContainsString('retConsReciNFe', print_r($observation, true));
+        }
+    }
+
     private function configuration(string $document, int $env): NFeConfiguration
     {
         return new NFeConfiguration($document, 'Synthetic', 'SP', $env, 55, 'PL_010_V1.30', '4.00');
