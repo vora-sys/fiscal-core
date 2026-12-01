@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2).'/Support/NFSeMunicipalContractFixture.php';
+
 require_once dirname(__DIR__, 2).'/Fixtures/NFSeIsswebFixtures.php';
 
 use PHPUnit\Framework\TestCase;
@@ -10,9 +12,22 @@ use sabbajohn\FiscalCore\Facade\NFSeFacade;
 use sabbajohn\FiscalCore\Providers\NFSe\Municipal\IsswebProvider;
 use sabbajohn\FiscalCore\Support\NFSeSchemaResolver;
 use sabbajohn\FiscalCore\Support\NFSeSchemaValidator;
+use Tests\Support\NFSeMunicipalContractFixture;
 
 final class IsswebProviderTest extends TestCase
 {
+    protected function tearDown(): void
+    {
+        NFSeMunicipalContractFixture::reset();
+        parent::tearDown();
+    }
+
+    protected function setUp(): void
+    {
+        NFSeMunicipalContractFixture::forTest($this->name());
+        parent::setUp();
+    }
+
     public function test_emitir_generates_schema_valid_xml_and_parses_success(): void
     {
         $provider = new IsswebProvider(NFSeIsswebFixtures::config([

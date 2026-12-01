@@ -2,12 +2,12 @@
 
 namespace sabbajohn\FiscalCore\Adapters;
 
-use sabbajohn\FiscalCore\Contracts\ImpressaoInterface;
-use sabbajohn\FiscalCore\Renderers\NFCe\ThermalDanfceRenderer;
 use NFePHP\DA\CTe\Dacte as DanfeCte;
 use NFePHP\DA\MDFe\Damdfe as DanfeMdfe;
 use NFePHP\DA\NFe\Danfe as DanfeNFe;
 use NFePHP\NFe\Complements;
+use sabbajohn\FiscalCore\Contracts\ImpressaoInterface;
+use sabbajohn\FiscalCore\Renderers\NFCe\ThermalDanfceRenderer;
 
 class ImpressaoAdapter implements ImpressaoInterface
 {
@@ -18,8 +18,12 @@ class ImpressaoAdapter implements ImpressaoInterface
     public function gerarDanfe(string $xml, array $context = []): string
     {
         $cancelled = (bool) ($context['cancelada'] ?? false);
-        $cancellationResponseXml = data_get($context, 'cancelamento.response_xml')
-            ?? data_get($context, 'cancelamento.processed_event_xml');
+        $cancellation = $context['cancelamento'] ?? null;
+        $cancellationResponseXml = match (true) {
+            is_array($cancellation), $cancellation instanceof \ArrayAccess => $cancellation['response_xml'] ?? $cancellation['processed_event_xml'] ?? null,
+            is_object($cancellation) => $cancellation->response_xml ?? $cancellation->processed_event_xml ?? null,
+            default => null,
+        };
         $renderXml = $xml;
 
         if ($cancelled && is_string($cancellationResponseXml) && trim($cancellationResponseXml) !== '') {

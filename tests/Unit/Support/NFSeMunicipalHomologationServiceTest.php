@@ -234,8 +234,13 @@ ENV);
                 'documento' => $documento,
                 'razao_social' => 'TOMADOR DE EXEMPLO',
                 'endereco' => [
+                    'logradouro' => 'Rua Sintetica de Teste',
                     'numero' => 'S/N',
+                    'bairro' => 'Bairro Sintetico',
                     'cep' => '66065112',
+                    'municipio' => 'Belem',
+                    'uf' => 'PA',
+                    'codigo_municipio' => '1501402',
                 ],
             ]
         );
@@ -259,6 +264,7 @@ ENV);
         ]);
 
         $this->assertSame('send', $result['mode']);
+        $this->assertStringContainsString('Rua Sintetica de Teste', (string) $result['request_xml']);
         $this->assertSame('belem', $result['provider']['municipio']);
         $this->assertSame('success', $result['parsed_response']['status']);
         $this->assertCount(1, $transport->calls);
@@ -358,8 +364,13 @@ ENV);
                 'documento' => $documento,
                 'razao_social' => 'TOMADOR DE EXEMPLO',
                 'endereco' => [
+                    'logradouro' => 'Rua Sintetica de Teste',
                     'numero' => 'S/N',
+                    'bairro' => 'Bairro Sintetico',
                     'cep' => '66065112',
+                    'municipio' => 'Belem',
+                    'uf' => 'PA',
+                    'codigo_municipio' => '1501402',
                 ],
             ]
         );
@@ -392,6 +403,7 @@ ENV);
         ]);
 
         $this->assertSame('preview', $result['mode']);
+        $this->assertStringContainsString('Rua Sintetica de Teste', (string) $result['request_xml']);
         $this->assertSame('producao', $result['provider']['ambiente']);
         $this->assertSame(10.0, $result['payload']['valor_servicos']);
         $this->assertSame(0.05, $result['payload']['servico']['aliquota']);
