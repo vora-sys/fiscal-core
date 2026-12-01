@@ -1,0 +1,290 @@
+{
+  "objective": 3359,
+  "status": "candidato_local_nao_adotado",
+  "tested_source": "1d14c999099ee5d8ac3ac4fd1d3a11697cb9ec7a",
+  "base": "33bf0880e54c356037ad54d1c2e4928cbe92e859",
+  "api_installations_still_use_base_or_prior_sdk": true,
+  "runtime_files_unchanged_from_base": true,
+  "production_catalog_unchanged_from_base": true,
+  "dependency": {
+    "endroid/qr-code": {
+      "version": "5.1.0",
+      "reference": "393fec6c4cbdc1bd65570ac9d245704428010122",
+      "php_constraint_preserved": ">=8.1"
+    }
+  },
+  "behavior_changes": [
+    "CNC conserva bytes da IM recebida; normalizacao so compara, sem reescrever dado transmitido. Cache/contexto versao2 rejeita representacao antiga.",
+    "CNC encontrado sem correspondencia inequivoca falha de forma explicita, inclusive na reutilizacao de contexto.",
+    "Complemento opcional nulo do emitente nao e passado a trim."
+  ],
+  "test_changes": [
+    "Renderer DANFSe verificado pela API publica HTML/PDF; sem reflection em metodos privados removidos.",
+    "20 contratos municipais legados usam roteamentos sinteticos por callback de teste e reset; catalogo embarcado permanece intacto e nao homologado.",
+    "Oito chamadas BrasilAPI exigem opt-in explicito, mantem descoberta com atributos Test e Group e sao puladas sem rede.",
+    "Teste de preservacao do catalogo confirma SIMPLE4203204/BETHA4211306 e as seis rotas nacionais deste recorte; nao presume migracao geral nem homologacao."
+  ],
+  "local_checks": {
+    "php": "8.4.22",
+    "unit": {
+      "tests": 482,
+      "assertions": 2320,
+      "failures": 0,
+      "errors": 0,
+      "warnings": 0,
+      "risky": 0,
+      "deprecations": 6,
+      "skipped": 9,
+      "exit_code": 0,
+      "network": "none",
+      "skips": {
+        "external_opt_in": 8,
+        "preexisting_missing_uninfe_csv": 1
+      }
+    },
+    "runtime": {
+      "tests": 113,
+      "assertions": 1955,
+      "passed": true
+    },
+    "runtime_analysis": {
+      "passed": true
+    },
+    "composer_validate_strict": {
+      "passed": true
+    },
+    "full_analysis": {
+      "status": "running",
+      "aggregate_green": false
+    }
+  },
+  "deprecations": {
+    "source": "endroid/qr-code5.1.0",
+    "count": 6,
+    "cause": "Parametros implicitamente nullable em WriterInterface/PngWriter/AbstractGdWriter sob PHP8.4.",
+    "suppressed": false
+  },
+  "initial_failures_preserved": [
+    "008752a Unit479/2214,2errors24failures; CNC/routing ainda pendentes.",
+    "4760336 Unit480/2229,2errors20failures; contratos municipais e rede ainda pendentes.",
+    "6098e4d dirigido128 com116erros: helper sem autoload Tests; corrigido por require_once.",
+    "c2eb931 dirigido128/453 comduas falhas de fixture: excecao Balneario e numero RPS; corrigidas.",
+    "ac3e7f7 Unit474/2301 comuma falha e oito testes omitidos pela mistura atributo/docblock; resultado rejeitado, restaurada descoberta Test nas oito chamadas.",
+    "Tentativa unit-consolidado rejeitada pelo argumento inexistente --display-phpunit-warnings, nao conta execucao de testes."
+  ],
+  "terminal_containers": [
+    {
+      "name": "vora-fiscal-sdk-ci-nfse-qr-unit",
+      "id": "64cb2b5f51cdb6ceb194849100a901da234aa16d2c55cd450afb7406ee7a0514",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "sh",
+        "-c",
+        "composer validate --strict && composer test:ci"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 2,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:02:29.302593048Z",
+        "FinishedAt": "2026-12-01T22:05:51.324432561Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-ci-nfse-qr-unit.log",
+      "log_sha256": "545fa8b19bb4ee143254ddeacdc4a026912489fd0bc58ad3eefc420f23a535ba",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-cnc-im-direcionado",
+      "id": "bfb12245ac2d519f608ab79da70f6b93cacb8fd3858f5afed8593552de75d9c6",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Unit",
+        "--filter",
+        "NacionalOperationalServicesTest|NacionalProviderTest|DpsNacionalDtoTest",
+        "--no-logging"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:05:49.732890268Z",
+        "FinishedAt": "2026-12-01T22:05:53.458733519Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-cnc-im-direcionado.log",
+      "log_sha256": "f881c718c2a0c627008f550d000999a371a52b349e123caf1f6397dc9f2bfa82",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-cnc-im-unit",
+      "id": "20ae910c0851254c27c12bf7ab2b16dd20a1082e24524b29bb8099c5dfef3f50",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "composer",
+        "test:ci"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 2,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:09:25.033417319Z",
+        "FinishedAt": "2026-12-01T22:13:03.790262793Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-cnc-im-unit.log",
+      "log_sha256": "cf3c2b0e661d6707f9ecdf1fdeea0cacb9d727af4c2273ee272a90ae947efabf",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-cnc-im-runtime",
+      "id": "8d176e0e754eb82a29ef3e5dcabc6bcdaeb06eec9cf567e2f29c641de238345d",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "sh",
+        "-c",
+        "composer test:runtime && composer analyse:runtime"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:09:25.041492763Z",
+        "FinishedAt": "2026-12-01T22:10:54.467277848Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-cnc-im-runtime.log",
+      "log_sha256": "fa7d9a0a5f76af780524bc6568d80f9dec17a3554db98e5613f51153bf5f08cb",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-fixtures-nfse-direcionado",
+      "id": "46ea423ea66cc963296f0e86f5a44c77eea7a57cb258047a88cd9d8768a17cd6",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Unit",
+        "--filter",
+        "IsswebProviderTest|NFSeFacadeBootstrapTest|NFSeRuntimeBootstrapTest|ProviderConfigTest|NFSeMunicipalCatalogTest|NFSeProviderResolverTest|NFSeMunicipalPayloadFactoryTest|NFSeMunicipalContractFixtureTest|NCMValidationTest|UtilsFacadeTest",
+        "--no-logging"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 2,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:30:24.829993659Z",
+        "FinishedAt": "2026-12-01T22:30:30.262280331Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-fixtures-nfse-direcionado.log",
+      "log_sha256": "8b096338296254f258ce40733038941d9d771dfe2f70507ab1d8ff5ee45e0719",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-fixtures-nfse-bootstrap",
+      "id": "0fae121dfc8463a735225a7f8ded2d0a733418aaa6137eaafecf327ea22287f2",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Unit",
+        "--filter",
+        "IsswebProviderTest|NFSeFacadeBootstrapTest|NFSeRuntimeBootstrapTest|ProviderConfigTest|NFSeMunicipalCatalogTest|NFSeProviderResolverTest|NFSeMunicipalPayloadFactoryTest|NFSeMunicipalContractFixtureTest|NCMValidationTest|UtilsFacadeTest",
+        "--no-logging"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 1,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:35:02.016085039Z",
+        "FinishedAt": "2026-12-01T22:36:49.134161493Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-fixtures-nfse-bootstrap.log",
+      "log_sha256": "a025e476c7098fbe82221e43871fc4d6c8f25ee4417bb602f6450e04deafcd71",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-ci-nfse-unit-consolidado",
+      "id": "9813151fed12c3f0a09ea7d7ed3b06ec7e0ae7350365dee6c506932f63f9bc7d",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Unit",
+        "--no-logging",
+        "--display-phpunit-warnings",
+        "--display-deprecations"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 2,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:40:35.946491521Z",
+        "FinishedAt": "2026-12-01T22:40:36.959099944Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-ci-nfse-unit-consolidado.log",
+      "log_sha256": "ffc6f8110d61d8f05d5918df0e9e6762a782a7060fc7602818445fbcc07a6eeb",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-ci-nfse-unit-avisos",
+      "id": "1fd5f6083b8b66eea04e74a36252215b6bd9e9695b792496f72739c9ebb97212",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Unit",
+        "--no-logging",
+        "--display-warnings",
+        "--display-deprecations"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 1,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:43:15.995103652Z",
+        "FinishedAt": "2026-12-01T22:45:59.543717956Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-ci-nfse-unit-avisos.log",
+      "log_sha256": "d8cf0694e3507f45e04db2442594c1f5ff971cb4228afa9c99ef6ac7d2de21b9",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-ci-unit-nfse-completo",
+      "id": "0721936f42d809398d54cfffdacf3df17bf14d1c54bbc765052fcdfe956963e2",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Unit",
+        "--no-logging",
+        "--display-warnings",
+        "--display-deprecations"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:49:56.100393739Z",
+        "FinishedAt": "2026-12-01T22:53:41.309129239Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-ci-unit-nfse-completo.log",
+      "log_sha256": "588e6f0944a34f66f4a5f6e37b47eff0e663e27134cd4d80b958ec776555b906",
+      "removed": true
+    }
+  ],
+  "limits": [
+    "CI PHP8.1/8.2 deste candidato ainda nao executado.",
+    "Analise estatica integral em andamento; Runtime aprovado nao substitui esse resultado.",
+    "Sem merge, tag, release, transmissao ou homologacao fiscal.",
+    "Rotas municipais sinteticas verificam adapters legados e nao a aplicabilidade oficial atual.",
+    "Sem adocao deste candidato na API, Blank ou Ask."
+  ]
+}

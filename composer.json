@@ -22,7 +22,8 @@
     "nfephp-org/sped-da": "^1.1",
     "brazanation/documents": "^2.1",
     "andreoneres/brasilapi-php": "^1.2",
-    "dompdf/dompdf": "^3.1"
+    "dompdf/dompdf": "^3.1",
+    "endroid/qr-code": "^5.0"
 
   },
   "require-dev": {

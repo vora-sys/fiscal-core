@@ -159,6 +159,27 @@ final class NacionalOperationalServicesTest extends TestCase
         self::assertSame('https://cnc.local/cad?codMunicipio=1302603&inscricaoFederal=01824852000832', $url);
     }
 
+    public function test_cnc_preserva_im_no_cache_e_nao_reutiliza_revisao_que_apagava_espacos(): void
+    {
+        $cache = $this->cache();
+        $query = ['codMunicipio' => '1302603', 'inscricaoFederal' => '01824852000832'];
+        $oldKey = 'nfse:cnc:'.sha1(json_encode(['query' => $query, 'inscricao_municipal_referencia' => '665940001']));
+        $cache->put($oldKey, (new NacionalApiResult('encontrado', ['correspondencia' => ['IM' => '665940001']], metadata: ['source' => 'remote', 'stale' => false]))->toArray());
+        $calls = 0;
+        $client = new NacionalRestClient(10, function () use (&$calls): array {
+            $calls++;
+
+            return ['status' => 200, 'body' => json_encode(['ListaCadastroMunicipal' => [['CodigoMunicipio' => '1302603', 'InfCad' => ['Inscricao' => '01824852000832', 'InscricaoMunicipal' => '      665940001']]]])];
+        });
+        $service = new NacionalCncService('https://cnc.local', $client, $cache);
+        $first = $service->consultarCadastroCnc('1302603', '01824852000832', '665940001');
+        $second = $service->consultarCadastroCnc('1302603', '01824852000832', '665940001');
+        self::assertSame(1, $calls);
+        self::assertSame('      665940001', $first->data['correspondencia']['InfCad']['InscricaoMunicipal']);
+        self::assertSame($first->data, $second->data);
+        self::assertSame('cache', $second->metadata['source']);
+    }
+
     public function test_distribuicao_usa_superficie_de_contribuintes(): void
     {
         $urls = [];
@@ -349,6 +370,14 @@ final class NacionalOperationalServicesTest extends TestCase
         self::assertNotNull($reused);
         self::assertTrue($reused['context']['reused']);
         self::assertArrayHasKey('valid_until', $reused['context']);
+        $old = $first['context'];
+        unset($old['representation_version']);
+        self::assertNull($resolver->reuse($this->payload(), $old));
+        $ambiguous = $first['context'];
+        $ambiguous['cnc']['status'] = 'encontrado';
+        $ambiguous['cnc']['data']['correspondencia'] = null;
+        $ambiguous['cnc']['data']['correspondencia_inequivoca'] = false;
+        self::assertNull($resolver->reuse($this->payload(), $ambiguous));
     }
 
     public function test_incidencia_iss_e_resolvida_pela_tabela_oficial_embarcada(): void
