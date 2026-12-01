@@ -15,6 +15,16 @@ final class NFeDanfeLayout extends Danfe
         parent::__construct($xml);
     }
 
+    public function toDateTime($input): DateTimeImmutable|false
+    {
+        // DA 1.1.7 otherwise interprets an absent departure instant as "now" in the process timezone.
+        if (! is_string($input) || ! preg_match('/\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:Z|[+-]\d{2}:\d{2})\z/D', $input)) {
+            return false;
+        }
+
+        return DateTimeImmutable::createFromFormat('!Y-m-d\TH:i:sP', $input);
+    }
+
     protected function rodape($x): void
     {
         $y = $this->maxH - 4;
