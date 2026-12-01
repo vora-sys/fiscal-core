@@ -9,6 +9,9 @@
          cacheDirectory=".phpunit.cache">
 
     <testsuites>
+        <testsuite name="Runtime">
+            <directory suffix="Test.php">tests/Runtime</directory>
+        </testsuite>
         <testsuite name="Unit">
             <directory suffix="Test.php">tests/Unit</directory>
         </testsuite>

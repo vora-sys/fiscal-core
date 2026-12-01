@@ -25,7 +25,7 @@ jobs:
       uses: shivammathur/setup-php@v2
       with:
         php-version: ${{ matrix.php-version }}
-        extensions: curl, dom, json, libxml, mbstring, openssl, soap, zip
+        extensions: curl, dom, gd, json, libxml, mbstring, openssl, soap, zip
         coverage: none
 
     - name: Validate composer.json and composer.lock
@@ -42,6 +42,12 @@ jobs:
 
     - name: Install dependencies
       run: composer install --prefer-dist --no-progress
+
+    - name: Run explicit runtime isolation tests
+      run: composer test:runtime
+
+    - name: Run explicit runtime static analysis
+      run: composer analyse:runtime
 
     - name: Run CI test suite
       env:

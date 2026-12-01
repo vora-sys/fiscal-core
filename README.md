@@ -1,6 +1,6 @@
 # 🚀 FISCAL-CORE - Biblioteca PHP para Operações Fiscais
 
-[![PHP Version](https://img.shields.io/badge/PHP-%5E8.0-blue)](https://php.net)
+[![PHP Version](https://img.shields.io/badge/PHP-%5E8.1-blue)](https://php.net)
 [![Composer](https://img.shields.io/badge/composer-ready-green)](https://getcomposer.org)
 [![License](https://img.shields.io/badge/license-MIT-orange)](LICENSE)
 
@@ -17,6 +17,7 @@
 - [⚙️ Configuração](#️-configuração-opcional)
 - [🏗️ Arquitetura](#️-arquitetura)
 - [📖 API das Facades](docs/API-FACADES.md)
+- [Cancelamento NF-e com runtime explícito](docs/NFE-CANCELAMENTO.md)
 - [🚢 Release Packagist](docs/RELEASE-PACKAGIST.md)
 - [📊 Casos de Uso](#-casos-de-uso)
 - [🔧 Requisitos](#-requisitos-técnicos)
