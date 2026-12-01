@@ -71,7 +71,7 @@ final class NFeProcessedCorrection implements \JsonSerializable
             throw new RuntimeException('Processed correction return serialization failed.');
         }
         $xml = '<procEventoNFe xmlns="'.NFeDocumentXml::NS.'" versao="1.00">'.$prepared->signedXml().$returnXml.'</procEventoNFe>';
-        $dom = NFeCorrectionXml::load($xml, 'procEventoNFe', NFeCorrectionInterpreter::MAX_BYTES);
+        $dom = NFeEventXml::loadProcessedEvent($xml, NFeCorrectionInterpreter::MAX_BYTES);
         NFeCorrectionXml::validate($dom, $prepared->schema, 'procCCeNFe');
         $event = NFeDocumentXml::child($dom->documentElement, 'evento');
         $info = NFeDocumentXml::child($event, 'infEvento');
