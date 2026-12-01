@@ -21,6 +21,41 @@ final class OperationTools extends Tools implements \JsonSerializable
 
     private ?\Closure $queryGuard = null;
 
+    private bool $cancellationAttempted = false;
+
+    /** Exact already-signed event: never rebuild/truncate justification, change time or choose a new batch. */
+    public function cancelPrepared(NFePreparedCancellation $prepared, callable $beforeSend): string
+    {
+        if ($this->cancellationAttempted) {
+            throw new RuntimeException('Prepared cancellation already attempted in this operation.');
+        }
+        $this->cancellationAttempted = true;
+        if ((int) $this->modelo !== 55 || ! empty($this->contingency->type)) {
+            throw new RuntimeException('Prepared cancellation requires normal model55 runtime.');
+        }
+        $configuration = new NFeConfiguration((string) $this->config->cnpj, (string) $this->config->razaosocial,
+            (string) $this->config->siglaUF, (int) $this->tpAmb, 55, (string) $this->config->schemes, (string) $this->config->versao);
+        $prepared->assertConfiguration($configuration);
+        $uf = $this->validKeyByUF($prepared->expected->accessKey);
+        $this->servico('RecepcaoEvento', $uf, $this->tpAmb);
+        if ($this->urlVersion !== '1.00' || $this->urlOperation !== 'NFeRecepcaoEvento4' || $this->urlMethod !== 'nfeRecepcaoEvento') {
+            throw new RuntimeException('Unsupported prepared cancellation service contract.');
+        }
+        $payload = $prepared->requestXml();
+        if (! hash_equals($prepared->requestHash, hash('sha256', $payload))) {
+            throw new RuntimeException('Cancellation request differs from prepared bytes.');
+        }
+        $this->lastRequest = $payload;
+        $parameters = ['nfeDadosMsg' => $payload];
+        $body = '<nfeDadosMsg xmlns="'.$this->urlNamespace.'">'.$payload.'</nfeDadosMsg>';
+        $this->checkSoap();
+        $beforeSend($prepared->requestHash);
+
+        // Preserve the exact raw response; parent sendRequest normalizes whitespace/encoding.
+        return (string) $this->soap->send($this->urlService, $this->urlMethod, $this->urlAction,
+            SOAP_1_2, $parameters, $this->soapnamespaces, $body, $this->objHeader);
+    }
+
     /** Keep exactly the bytes delivered by SOAP, including invalid/oversized bodies. */
     public function queryReceipt(string $receipt, int $environment, callable $beforeQuery): string
     {
