@@ -41,7 +41,7 @@ Erros locais/guarda antes do SOAP propagam; exceção posterior vira `unknown/ca
 | Condição | Interpretação própria do evento |
 | --- | --- |
 | Lote128 e evento135 ou155 com identidade/protocolo/data completos | `registered`, com protocolo do evento separado do protocolo de autorização |
-| Evento222/501/580/594 com identidade conferida | `rejected`, apenas pedido de cancelamento; não rejeita a emissão |
+| Evento222/501/580/594 com identidade conferida | `rejected`, apenas pedido de cancelamento; situação atual do documento exige reconciliação |
 | Lote sem efeito individual,136 sem vínculo,573 duplicidade, código não mapeado ou identidade ambígua | `unknown`, exige reconciliação |
 | XML inválido/DTD/entidades/PI/comentários, SOAP incorreto, protocolo/data ausentes ou corpo>1MiB | `unknown` |
 

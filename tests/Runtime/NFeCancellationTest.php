@@ -212,6 +212,7 @@ final class NFeCancellationTest extends TestCase
         foreach (['222', '501', '580', '594'] as $status) {
             $result = $i->interpret(F::response($r, $status), $r);
             self::assertSame(NFeCancellationState::Rejected, $result->state);
+            self::assertTrue($result->requiresReconciliation());
             self::assertNull($result->protocol);
             self::assertSame('cancellation_request_rejected', $result->reason);
         }

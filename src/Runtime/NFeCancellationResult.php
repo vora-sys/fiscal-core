@@ -19,7 +19,8 @@ final class NFeCancellationResult implements \JsonSerializable
     /** No outcome here grants permission to retry or changes stock/finance. */
     public function requiresReconciliation(): bool
     {
-        return $this->state === NFeCancellationState::Unknown;
+        // Rejection closes only this request; it does not establish the document's current state.
+        return $this->state !== NFeCancellationState::Registered;
     }
 
     public function jsonSerialize(): array
