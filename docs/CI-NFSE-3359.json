@@ -16,7 +16,9 @@
   "behavior_changes": [
     "CNC conserva bytes da IM recebida; normalizacao so compara, sem reescrever dado transmitido. Cache/contexto versao2 rejeita representacao antiga.",
     "CNC encontrado sem correspondencia inequivoca falha de forma explicita, inclusive na reutilizacao de contexto.",
-    "Complemento opcional nulo do emitente nao e passado a trim."
+    "Complemento opcional nulo do emitente nao e passado a trim.",
+    "ImpressaoAdapter le contexto aninhado array/objeto/ArrayAccess sem helper data_get do Laravel.",
+    "Renderer Belém aceita contexto opcional conforme interface MunicipalDanfseRendererInterface."
   ],
   "test_changes": [
     "Renderer DANFSe verificado pela API publica HTML/PDF; sem reflection em metodos privados removidos.",
@@ -40,7 +42,8 @@
       "skips": {
         "external_opt_in": 8,
         "preexisting_missing_uninfe_csv": 1
-      }
+      },
+      "source": "1d14c999099ee5d8ac3ac4fd1d3a11697cb9ec7a"
     },
     "runtime": {
       "tests": 113,
@@ -54,6 +57,24 @@
       "passed": true
     },
     "full_analysis": {
+      "passed": true,
+      "errors": 0,
+      "source": "017d978",
+      "exit_code": 0
+    },
+    "standalone_printing": {
+      "tests": 6,
+      "assertions": 33,
+      "passed": true,
+      "source": "e8f645dbfcd53c80238d24c7b47a5f1ef63edc65"
+    },
+    "pint_changed_php_files": {
+      "files": 19,
+      "passed": true
+    },
+    "unit_after_printing_fix": {
+      "source": "e8f645dbfcd53c80238d24c7b47a5f1ef63edc65",
+      "planned_tests": 488,
       "status": "running",
       "aggregate_green": false
     }
@@ -70,7 +91,9 @@
     "6098e4d dirigido128 com116erros: helper sem autoload Tests; corrigido por require_once.",
     "c2eb931 dirigido128/453 comduas falhas de fixture: excecao Balneario e numero RPS; corrigidas.",
     "ac3e7f7 Unit474/2301 comuma falha e oito testes omitidos pela mistura atributo/docblock; resultado rejeitado, restaurada descoberta Test nas oito chamadas.",
-    "Tentativa unit-consolidado rejeitada pelo argumento inexistente --display-phpunit-warnings, nao conta execucao de testes."
+    "Tentativa unit-consolidado rejeitada pelo argumento inexistente --display-phpunit-warnings, nao conta execucao de testes.",
+    "Analise integral1d14c99:3erros reais; duas chamadas data_get indisponiveis standalone e assinatura Belem sem parametrocontext. Corrigidos017d978.",
+    "Primeira prova de impressao6/28 teve4falhas: XML de teste sem envelope nfeProc nao recebe marca de cancelamento no renderer DA. Fixture adiciona envelope sintetico e8f645d, sem mudar comportamento de producao."
   ],
   "terminal_containers": [
     {
@@ -278,13 +301,96 @@
       "log": "/tmp/vora-fiscal-sdk-ci-unit-nfse-completo.log",
       "log_sha256": "588e6f0944a34f66f4a5f6e37b47eff0e663e27134cd4d80b958ec776555b906",
       "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-ci-unit-nfse-analise",
+      "id": "f05d5e32398d7764ed25187911516e921329261ad249a448087fdbf6bcb84435",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "composer",
+        "analyse"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 1,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:54:20.195994459Z",
+        "FinishedAt": "2026-12-01T22:57:26.396363791Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-ci-unit-nfse-analise.log",
+      "log_sha256": "bb2663ef577373bd0b47b5b5bfc486b4d888e0b87806011a1db718eebf14dbd2",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-impressao-standalone",
+      "id": "7f08cd17daf69e2fe73d0a6e62021d92ddd683dac2170a76ec3c7fcbe3b964e3",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--no-logging",
+        "tests/Unit/ImpressaoStandaloneTest.php"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 1,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:59:14.532584906Z",
+        "FinishedAt": "2026-12-01T22:59:18.298736243Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-impressao-standalone.log",
+      "log_sha256": "b83afc9c65bb05de883caa6e09aee509e7277323319023b324ca7c9d04799885",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-ci-analise-corrigida",
+      "id": "c3993e1cea7ca86db33ae6acb70f069a5dddb37e1cb4e3164b2fa9471aa6c970",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "composer",
+        "analyse"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T22:59:16.791953019Z",
+        "FinishedAt": "2026-12-01T22:59:23.919669717Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-ci-analise-corrigida.log",
+      "log_sha256": "527bd314e4fb033b6ac4290cb0dd717183347a95281ab4e121a29cf57afdb05a",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-impressao-standalone-corrigida",
+      "id": "055344a2d126d243792e919a7565bf75ba2784f91f403ac18f692980c2bd4162",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--no-logging",
+        "tests/Unit/ImpressaoStandaloneTest.php"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T23:00:04.662188984Z",
+        "FinishedAt": "2026-12-01T23:00:12.132267356Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-impressao-standalone-corrigida.log",
+      "log_sha256": "51a6e4c5cde723d3842fda4c8a78d4feb74a8d72f38449e77fb0e70fb37a0088",
+      "removed": true
     }
   ],
   "limits": [
     "CI PHP8.1/8.2 deste candidato ainda nao executado.",
-    "Analise estatica integral em andamento; Runtime aprovado nao substitui esse resultado.",
     "Sem merge, tag, release, transmissao ou homologacao fiscal.",
     "Rotas municipais sinteticas verificam adapters legados e nao a aplicabilidade oficial atual.",
-    "Sem adocao deste candidato na API, Blank ou Ask."
+    "Sem adocao deste candidato na API, Blank ou Ask.",
+    "Nova integral488 em execucao apos correcoes de impressao; nao soma482anteriores+6dirigidos para aprovar agregado.",
+    "Envelope sintetico na prova do adapter legado nao comprova autorizacao fiscal; Runtime permanece estrito e inalterado."
   ]
 }
