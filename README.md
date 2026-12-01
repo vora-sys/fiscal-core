@@ -785,3 +785,5 @@ Contribuição
 Licença
 
 - MIT. Veja `composer.json`.
+
+Consulta explícita de CC-e por evento assinado retido: [contrato e limites](docs/NFE-CONSULTA-CORRECAO.md). A consulta não transmite correção nem concede autoridade para reenvio/projeção.
