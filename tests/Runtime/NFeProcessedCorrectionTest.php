@@ -7,8 +7,12 @@ namespace Tests\Runtime;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Runtime\NFeConfiguration;
+use sabbajohn\FiscalCore\Runtime\NFeCorrectionInterpreter;
 use sabbajohn\FiscalCore\Runtime\NFeCorrectionPreparer;
+use sabbajohn\FiscalCore\Runtime\NFeCorrectionQueryInterpreter;
 use sabbajohn\FiscalCore\Runtime\NFeCorrectionQueryRequest;
+use sabbajohn\FiscalCore\Runtime\NFeCorrectionState;
+use sabbajohn\FiscalCore\Runtime\NFeEventXml;
 use sabbajohn\FiscalCore\Runtime\NFeExpectedDocument;
 use sabbajohn\FiscalCore\Runtime\NFeProcessedCorrection;
 use sabbajohn\FiscalCore\Runtime\PfxMaterial;
@@ -133,5 +137,55 @@ final class NFeProcessedCorrectionTest extends TestCase
         $direct = F::response($q->prepared->expected);
         $soap = '<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><nfeResultMsg xmlns="http://www.portalfiscal.inf.br/nfe/wsdl/NFeRecepcaoEvento4">'.$direct.'</nfeResultMsg></s:Body></s:Envelope>';
         self::assertSame($p->xml(), NFeProcessedCorrection::fromEventResponse($q->prepared, $soap)->xml());
+    }
+
+    private function prefix(string $xml): string
+    {
+        $prefixed = preg_replace('/(<\/?)([A-Za-z][A-Za-z0-9]*)(?=[\s>\/])/', '$1n:$2', $xml);
+
+        return str_replace('xmlns="http://www.portalfiscal.inf.br/nfe"', 'xmlns:n="http://www.portalfiscal.inf.br/nfe"', $prefixed);
+    }
+
+    public function test_registered_prefixed_event_response_exports_without_changing_signed_request(): void
+    {
+        $q = $this->prepared();
+        $xml = $this->prefix(F::response($q->prepared->expected));
+        self::assertSame(NFeCorrectionState::Registered,
+            (new NFeCorrectionInterpreter($q->prepared->schema))->interpret($xml, $q->prepared->expected)->state);
+        $p = NFeProcessedCorrection::fromEventResponse($q->prepared, $xml);
+        self::assertStringContainsString($q->prepared->signedXml(), $p->xml());
+        self::assertStringContainsString('<n:retEvento', $p->xml());
+        self::assertSame('135260000000002', $p->protocol);
+    }
+
+    public function test_registered_query_with_prefixed_return_exports_without_prefixing_or_resigning_retained_event(): void
+    {
+        $q = $this->prepared();
+        $xml = $this->queryResponse($q);
+        $dom = new \DOMDocument;
+        $dom->loadXML($xml);
+        $ret = $dom->getElementsByTagName('retEvento')->item(0);
+        $fragment = $dom->createDocumentFragment();
+        $fragment->appendXML($this->prefix($ret->C14N(true, false)));
+        $ret->parentNode->replaceChild($fragment, $ret);
+        $xml = $dom->saveXML();
+        self::assertSame(NFeCorrectionState::Registered,
+            (new NFeCorrectionQueryInterpreter($q->prepared->schema))->interpret($xml, $q)->state);
+        $p = NFeProcessedCorrection::fromQueryResponse($q, $xml);
+        self::assertStringContainsString($q->prepared->signedXml(), $p->xml());
+        self::assertStringContainsString('<n:retEvento', $p->xml());
+        self::assertSame('135260000000002', $p->protocol);
+    }
+
+    public function test_processed_prefix_reader_cannot_be_used_for_requests_or_external_entities(): void
+    {
+        $q = $this->prepared();
+        $request = str_replace('<evento xmlns=', '<evento xmlns:n="http://www.portalfiscal.inf.br/nfe" xmlns=', $q->prepared->signedXml());
+        $this->deny(fn () => NFeEventXml::load($request, 'evento', 65536));
+        foreach ([$request, '<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"/>',
+            '<!DOCTYPE procEventoNFe [<!ENTITY e SYSTEM "file:///etc/passwd">]><procEventoNFe xmlns="http://www.portalfiscal.inf.br/nfe"/>',
+            str_repeat('x', 1048577)] as $bad) {
+            $this->deny(fn () => NFeEventXml::loadProcessedEvent($bad, 1048576));
+        }
     }
 }
