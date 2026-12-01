@@ -46,6 +46,9 @@ jobs:
     - name: Run explicit runtime isolation tests
       run: composer test:runtime
 
+    - name: Run explicit runtime static analysis
+      run: composer analyse:runtime
+
     - name: Run CI test suite
       env:
         ENABLE_EXTERNAL_TESTS: "false"

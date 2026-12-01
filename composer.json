@@ -35,6 +35,7 @@
     "test:unit": "php -d memory_limit=512M vendor/bin/phpunit --testsuite Unit",
     "test:nfse": "php -d memory_limit=512M vendor/bin/phpunit --testsuite NFSe",
     "test:ci": "ENABLE_EXTERNAL_TESTS=false php -d memory_limit=512M vendor/bin/phpunit --testsuite Unit",
+    "analyse:runtime": "php -d memory_limit=512M vendor/bin/phpstan analyse --configuration=phpstan-runtime.neon",
     "analyse": "php -d memory_limit=512M vendor/bin/phpstan analyse"
   },
   "suggest": {

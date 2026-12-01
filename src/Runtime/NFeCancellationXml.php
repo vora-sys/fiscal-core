@@ -16,8 +16,11 @@ final class NFeCancellationXml
 {
     public const MAX_REQUEST_BYTES = 65536;
 
-    public static function load(#[\SensitiveParameter] string $xml, string $rootName, int $maximum, bool $soap = false): DOMDocument
+    public static function load(#[\SensitiveParameter] string $xml, string $rootName, int $maximum, bool $soap = false, string $service = 'NFeRecepcaoEvento4'): DOMDocument
     {
+        if (! in_array($service, ['NFeRecepcaoEvento4', 'NFeConsultaProtocolo4'], true)) {
+            throw new RuntimeException('Invalid cancellation SOAP service.');
+        }
         if ($xml === '' || strlen($xml) > $maximum || ! preg_match('//u', $xml)
             || str_contains($xml, "\0") || preg_match('/<!DOCTYPE|<!ENTITY/i', $xml)) {
             throw new RuntimeException('Invalid bounded cancellation XML.');
@@ -33,10 +36,16 @@ final class NFeCancellationXml
             }
             $root = $dom->documentElement;
             if ($soap && $root->localName === 'Envelope') {
-                $root = self::soapPayload($root);
+                $root = self::soapPayload($root, $service);
                 $payload = new DOMDocument('1.0', 'UTF-8');
-                $payload->appendChild($payload->importNode($root, true));
+                // importNode may rewrite XMLDSig namespace prefixes, changing signed bytes.
+                // Reparse only the already bounded/DTD-free selected payload instead.
+                $selected = $root->C14N(false, false);
+                if (! is_string($selected) || ! $payload->loadXML($selected, LIBXML_NONET)) {
+                    throw new RuntimeException('Invalid cancellation SOAP payload.');
+                }
                 $dom = $payload;
+                $root = $dom->documentElement;
             }
             if ($root->namespaceURI !== NFeDocumentXml::NS || $root->localName !== $rootName) {
                 throw new RuntimeException('Invalid cancellation XML root.');
@@ -58,11 +67,12 @@ final class NFeCancellationXml
     public static function schemaPath(string $schema, string $root): string
     {
         if (! preg_match('/^PL_[0-9]+_V[0-9]+(?:\.[0-9]+)*$/D', $schema)
-            || ! in_array($root, ['eventoCancNFe', 'envEventoCancNFe', 'retEnvEventoCancNFe'], true)) {
+            || ! in_array($root, ['eventoCancNFe', 'envEventoCancNFe', 'retEnvEventoCancNFe', 'retConsSitNFe'], true)) {
             throw new RuntimeException('Invalid explicit cancellation schema.');
         }
         $package = dirname((new ReflectionClass(Tools::class))->getFileName(), 2);
-        $path = $package.'/schemes/'.$schema.'/'.$root.'_v1.00.xsd';
+        $version = $root === 'retConsSitNFe' ? '4.00' : '1.00';
+        $path = $package.'/schemes/'.$schema.'/'.$root.'_v'.$version.'.xsd';
         if (! is_file($path)) {
             throw new RuntimeException('Requested cancellation schema is not installed.');
         }
@@ -84,7 +94,7 @@ final class NFeCancellationXml
         }
     }
 
-    private static function soapPayload(DOMElement $envelope): DOMElement
+    private static function soapPayload(DOMElement $envelope, string $service): DOMElement
     {
         $ns = $envelope->namespaceURI;
         if (! in_array($ns, ['http://www.w3.org/2003/05/soap-envelope', 'http://schemas.xmlsoap.org/soap/envelope/'], true)) {
@@ -106,7 +116,7 @@ final class NFeCancellationXml
         }
         $nodes = $body === null ? [] : self::elements($body);
         if (count($nodes) !== 1 || $nodes[0]->localName !== 'nfeResultMsg'
-            || $nodes[0]->namespaceURI !== NFeDocumentXml::NS.'/wsdl/NFeRecepcaoEvento4') {
+            || $nodes[0]->namespaceURI !== NFeDocumentXml::NS.'/wsdl/'.$service) {
             throw new RuntimeException('Invalid cancellation SOAP result.');
         }
         $payload = self::elements($nodes[0]);
