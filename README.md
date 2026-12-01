@@ -789,3 +789,5 @@ Licença
 Consulta explícita de CC-e por evento assinado retido: [contrato e limites](docs/NFE-CONSULTA-CORRECAO.md). A consulta não transmite correção nem concede autoridade para reenvio/projeção.
 
 Exportação offline de XML processado da CC-e: [contrato, validações e responsabilidades do consumidor](docs/NFE-CORRECAO-PROCESSADA.md).
+
+A montagem local do XML autorizado modelo55 está documentada em [NF-e processada](docs/NFE-PROCESSADA.md), separada de transmissão, estado fiscal e impressão.
