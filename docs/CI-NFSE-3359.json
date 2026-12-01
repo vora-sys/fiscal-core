@@ -412,6 +412,74 @@
       "log": "/tmp/vora-fiscal-sdk-ci-unit-impressao-completo.log",
       "log_sha256": "82357e56bd57cfb77638f62b25463a04b20d0a83b5e247c67e7724a5a2b04416",
       "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-ci-municipal-sem-cep-remoto",
+      "id": "53e8b3460e5f1279475b3b219f1f1c177262b563686c92322eb838e37498bbbd",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--no-logging",
+        "--display-warnings",
+        "tests/Unit/Support/NFSeMunicipalHomologationServiceTest.php"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T23:07:07.176736526Z",
+        "FinishedAt": "2026-12-01T23:07:18.247091269Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-ci-municipal-sem-cep-remoto.log",
+      "log_sha256": "7b15a8bd4a7d8ccf77846ab8f80260340aa5ca1bcd995a802c4405eb9dbcd426",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-cep-contratos",
+      "id": "9b97a9dccaed7d07eee77fc210b2c49331e12739fefe5d50c1143854aa5d3274",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--no-logging",
+        "--display-warnings",
+        "--filter",
+        "CepResponseMappingTest|CnpjResponseMappingTest|NFSeMunicipalHomologationServiceTest",
+        "--testsuite",
+        "Unit"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T23:10:07.580407083Z",
+        "FinishedAt": "2026-12-01T23:10:19.321410945Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-cep-contratos.log",
+      "log_sha256": "800299a8bb8bedaed94132c069e0a7cab9780e42a326c4203e3f72d44922502d",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-cep-analise",
+      "id": "8f392ad6af4cfd111c0f72d700766bcc16a3b7d308f28b8e4b2cf2101f8974b6",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "sh",
+        "-c",
+        "composer validate --strict && composer analyse"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T23:10:10.41394702Z",
+        "FinishedAt": "2026-12-01T23:12:48.324042025Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-cep-analise.log",
+      "log_sha256": "4c7d67fff0bbe0e8ab647f079ac7961471cb7317ae2b7495f3c2a16d951de2f4",
+      "removed": true
     }
   ],
   "limits": [
@@ -419,7 +487,8 @@
     "Rotas municipais sinteticas verificam adapters legados e nao a aplicabilidade oficial atual.",
     "Sem adocao deste candidato na API, Blank ou Ask.",
     "Envelope sintetico na prova do adapter legado nao comprova autorizacao fiscal; Runtime permanece estrito e inalterado.",
-    "CI8.1/8.2 reprovado por um warning; diagnostico detalhado obrigatorio antes de qualquer aprovacao remota."
+    "CI8.1/8.2 reprovado por um warning; diagnostico detalhado obrigatorio antes de qualquer aprovacao remota.",
+    "Nova integral502 do head CEP depende de CI real;24dirigidos e488 anteriores nao substituem esse resultado."
   ],
   "remote_ci": {
     "run_id": 46765842418,
@@ -458,5 +527,75 @@
       }
     ],
     "next": "Exibir warnings no script CI sem enfraquecer failOnWarning para identificar causa."
+  },
+  "cep_contract_fix": {
+    "source": "31e982b6bd7b9c16c3853b18d51e2455d2b2d29f",
+    "official_contract": {
+      "url": "https://raw.githubusercontent.com/BrasilAPI/BrasilAPI/main/pages/docs/doc/cep.json",
+      "retrieved_utc": "2026-12-01T23:10:34.650233+00:00",
+      "path": "/tmp/vora-fiscal-cep-documentacao-oficial.json",
+      "sha256": "7230ec728baaf3106b6f11ae6e49c61d4074158cfc1da58e35c4016045660165",
+      "endpoint": "/cep/v1/{cep}",
+      "schema": "Address",
+      "ibge_schema": "IbgeCodes",
+      "city_digits": 7,
+      "city_nullable": true,
+      "state_digits": 2,
+      "neighborhood_field": "neighborhood"
+    },
+    "behavior": [
+      "ibge.city e escalares legados sao normalizados a string municipal de7digitos; ausencia permanece vazia.",
+      "Estrutura/tipo de codigo invalido falha sem converter array a string; nao usa state como municipio.",
+      "Campo neighborhood e conservado em bairro.",
+      "UtilsFacade permite injecao opcional do adapter para teste publico sem reflection ou rede.",
+      "Enderecos completos nas duas fixtures de transporte evitam consulta CEP incidental; asserts comprovam logradouro enviado."
+    ],
+    "directed": {
+      "tests": 24,
+      "assertions": 124,
+      "passed": true,
+      "network": "none"
+    },
+    "composer_strict": true,
+    "full_analysis_passed": true,
+    "new_full_unit": {
+      "planned_tests": 502,
+      "status": "pending_remote_ci",
+      "aggregate_green": false
+    }
+  },
+  "diagnostic_ci": {
+    "run_id": 46766392096,
+    "head": "cb5b52c932db9e5506a1705bf22b86c0b3460e1c",
+    "php": [
+      "8.1",
+      "8.2"
+    ],
+    "conclusion": "failure",
+    "unit": {
+      "tests": 488,
+      "assertions": 2353,
+      "errors": 0,
+      "failures": 0,
+      "warnings": 1,
+      "skipped": 9
+    },
+    "warning": "Array to string conversion em NFSeMunicipalHomologationService.php:306 ao receber ibge objeto da consulta CEP real.",
+    "affected_tests": [
+      "test_send_builds_belem_request_and_dispatches_through_soap_transport",
+      "test_preview_allows_belem_production_when_explicitly_enabled_and_uses_five_percent_aliquota"
+    ],
+    "logs": [
+      {
+        "job": 143068108419,
+        "path": "/tmp/vora-fiscal-sdk-pr27-ci-143068108419.log",
+        "sha256": "f08334d4159b5365fe3508aeba5999e47eb8f2b00ffeceb2af9efb59aad3b62e"
+      },
+      {
+        "job": 143068108978,
+        "path": "/tmp/vora-fiscal-sdk-pr27-ci-143068108978.log",
+        "sha256": "32da827816860f9de978b223c15c76e420d90dd7bab8cc33b3934623256ef90a"
+      }
+    ]
   }
 }
