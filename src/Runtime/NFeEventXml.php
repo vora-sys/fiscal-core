@@ -67,7 +67,7 @@ final class NFeEventXml
     public static function schemaPath(string $schema, string $root): string
     {
         if (! preg_match('/^PL_[0-9]+_V[0-9]+(?:\.[0-9]+)*$/D', $schema)
-            || ! in_array($root, ['eventoCancNFe', 'envEventoCancNFe', 'retEnvEventoCancNFe', 'retConsSitNFe', 'CCe', 'envCCe', 'retEnvCCe'], true)) {
+            || ! in_array($root, ['eventoCancNFe', 'envEventoCancNFe', 'retEnvEventoCancNFe', 'retConsSitNFe', 'CCe', 'envCCe', 'retEnvCCe', 'procCCeNFe'], true)) {
             throw new RuntimeException('Invalid explicit event schema.');
         }
         $package = dirname((new ReflectionClass(Tools::class))->getFileName(), 2);
