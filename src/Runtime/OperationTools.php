@@ -21,17 +21,27 @@ final class OperationTools extends Tools implements \JsonSerializable
 
     private ?\Closure $queryGuard = null;
 
-    private bool $cancellationAttempted = false;
+    private bool $eventAttempted = false;
 
     /** Exact already-signed event: never rebuild/truncate justification, change time or choose a new batch. */
     public function cancelPrepared(NFePreparedCancellation $prepared, callable $beforeSend): string
     {
-        if ($this->cancellationAttempted) {
-            throw new RuntimeException('Prepared cancellation already attempted in this operation.');
+        return $this->sendPreparedEvent($prepared, $beforeSend, 'cancellation');
+    }
+
+    public function correctPrepared(NFePreparedCorrection $prepared, callable $beforeSend): string
+    {
+        return $this->sendPreparedEvent($prepared, $beforeSend, 'correction');
+    }
+
+    private function sendPreparedEvent(NFePreparedCancellation|NFePreparedCorrection $prepared, callable $beforeSend, string $kind): string
+    {
+        if ($this->eventAttempted) {
+            throw new RuntimeException('Prepared '.$kind.' already attempted in this operation.');
         }
-        $this->cancellationAttempted = true;
+        $this->eventAttempted = true;
         if ((int) $this->modelo !== 55 || ! empty($this->contingency->type)) {
-            throw new RuntimeException('Prepared cancellation requires normal model55 runtime.');
+            throw new RuntimeException('Prepared '.$kind.' requires normal model55 runtime.');
         }
         $configuration = new NFeConfiguration((string) $this->config->cnpj, (string) $this->config->razaosocial,
             (string) $this->config->siglaUF, (int) $this->tpAmb, 55, (string) $this->config->schemes, (string) $this->config->versao);
@@ -39,11 +49,11 @@ final class OperationTools extends Tools implements \JsonSerializable
         $uf = $this->validKeyByUF($prepared->expected->accessKey);
         $this->servico('RecepcaoEvento', $uf, $this->tpAmb);
         if ($this->urlVersion !== '1.00' || $this->urlOperation !== 'NFeRecepcaoEvento4' || $this->urlMethod !== 'nfeRecepcaoEvento') {
-            throw new RuntimeException('Unsupported prepared cancellation service contract.');
+            throw new RuntimeException('Unsupported prepared '.$kind.' service contract.');
         }
         $payload = $prepared->requestXml();
         if (! hash_equals($prepared->requestHash, hash('sha256', $payload))) {
-            throw new RuntimeException('Cancellation request differs from prepared bytes.');
+            throw new RuntimeException(ucfirst($kind).' request differs from prepared bytes.');
         }
         $this->lastRequest = $payload;
         $parameters = ['nfeDadosMsg' => $payload];

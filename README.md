@@ -18,6 +18,7 @@
 - [🏗️ Arquitetura](#️-arquitetura)
 - [📖 API das Facades](docs/API-FACADES.md)
 - [Cancelamento NF-e com runtime explícito](docs/NFE-CANCELAMENTO.md)
+- [CC-e NF-e com sequência explícita](docs/NFE-CORRECAO.md)
 - [🚢 Release Packagist](docs/RELEASE-PACKAGIST.md)
 - [📊 Casos de Uso](#-casos-de-uso)
 - [🔧 Requisitos](#-requisitos-técnicos)
