@@ -74,9 +74,14 @@
     },
     "unit_after_printing_fix": {
       "source": "e8f645dbfcd53c80238d24c7b47a5f1ef63edc65",
-      "planned_tests": 488,
-      "status": "running",
-      "aggregate_green": false
+      "tests": 488,
+      "assertions": 2353,
+      "exit_code": 0,
+      "errors": 0,
+      "failures": 0,
+      "warnings": 0,
+      "deprecations": 6,
+      "skipped": 9
     }
   },
   "deprecations": {
@@ -383,14 +388,75 @@
       "log": "/tmp/vora-fiscal-sdk-impressao-standalone-corrigida.log",
       "log_sha256": "51a6e4c5cde723d3842fda4c8a78d4feb74a8d72f38449e77fb0e70fb37a0088",
       "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk-ci-unit-impressao-completo",
+      "id": "b83a4c57dab23ec00040c94797b560514fc733abfd75af88ff330b5894d97064",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Unit",
+        "--no-logging",
+        "--display-warnings",
+        "--display-deprecations"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-01T23:00:32.710075903Z",
+        "FinishedAt": "2026-12-01T23:03:54.801853124Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk-ci-unit-impressao-completo.log",
+      "log_sha256": "82357e56bd57cfb77638f62b25463a04b20d0a83b5e247c67e7724a5a2b04416",
+      "removed": true
     }
   ],
   "limits": [
-    "CI PHP8.1/8.2 deste candidato ainda nao executado.",
     "Sem merge, tag, release, transmissao ou homologacao fiscal.",
     "Rotas municipais sinteticas verificam adapters legados e nao a aplicabilidade oficial atual.",
     "Sem adocao deste candidato na API, Blank ou Ask.",
-    "Nova integral488 em execucao apos correcoes de impressao; nao soma482anteriores+6dirigidos para aprovar agregado.",
-    "Envelope sintetico na prova do adapter legado nao comprova autorizacao fiscal; Runtime permanece estrito e inalterado."
-  ]
+    "Envelope sintetico na prova do adapter legado nao comprova autorizacao fiscal; Runtime permanece estrito e inalterado.",
+    "CI8.1/8.2 reprovado por um warning; diagnostico detalhado obrigatorio antes de qualquer aprovacao remota."
+  ],
+  "remote_ci": {
+    "run_id": 46765842418,
+    "head": "2d16c4d7515a2fbe6071b805312e066112a2ca0e",
+    "status": "failed",
+    "php": [
+      "8.1",
+      "8.2"
+    ],
+    "runtime": {
+      "tests": 113,
+      "assertions": 1955,
+      "passed": true
+    },
+    "runtime_analysis_passed": true,
+    "unit": {
+      "tests": 488,
+      "assertions": 2353,
+      "failures": 0,
+      "errors": 0,
+      "warnings": 1,
+      "skipped": 9,
+      "exit_code": 1
+    },
+    "full_analysis": "skipped_after_unit_warning",
+    "logs": [
+      {
+        "job": 143066165411,
+        "path": "/tmp/vora-fiscal-sdk-pr27-ci-143066165411.log",
+        "sha256": "20aa44a0b94c81144c0ecec0c5ebf557934ef59224649b6dc0304edeead934b9"
+      },
+      {
+        "job": 143066165037,
+        "path": "/tmp/vora-fiscal-sdk-pr27-ci-143066165037.log",
+        "sha256": "555697c7ad371d5cff21d2e3ad9a0e0ff8720b020304bed8f74149a701cd0647"
+      }
+    ],
+    "next": "Exibir warnings no script CI sem enfraquecer failOnWarning para identificar causa."
+  }
 }
