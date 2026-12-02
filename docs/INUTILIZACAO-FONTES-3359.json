@@ -1,0 +1,44 @@
+{
+  "source_url": "https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf",
+  "title": "MOC7.0 AnexoI Leiaute e Regras de Validacao NF-e/NFC-e",
+  "document_version": "7.00 Novembro2020",
+  "retrieved_at_utc": "2026-12-02T00:31:19.180150+00:00",
+  "sha256": "5eb4cf2010b10b0b62f78197c4eb64025f24535d4c6e61158bc7806dd008f55d",
+  "bytes": 4106196,
+  "used_for": [
+    "Ano minimo2006 e ano nao superior ao ano da operacao explicita",
+    "Codigo102 distingue homologacao de inutilizacao de autorizacao de emissao",
+    "Codigo563 e duplicidade, nao comprova protocolo homologado"
+  ],
+  "not_a_current_consolidated_nt_matrix": true,
+  "installed_schema": "PL_010_V1.30",
+  "api_schema": {
+    "package_source": {
+      "name": "nfephp-org/sped-nfe",
+      "reference": "4596b89e457d27ad2c114dda2b2ed04043f6327c"
+    },
+    "schema": "PL_010_V1.30",
+    "files": {
+      "inutNFe_v4.00.xsd": "bdb5b01bc77885756f4660bb14f120ae5f8853f962deb50fbf42c96df65b8f29",
+      "leiauteInutNFe_v4.00.xsd": "bb9a47cea038c84d322189ea8694ae1f3c4f3cf2a5e6390e5e9674b5a0c115e5",
+      "tiposBasico_v4.00.xsd": "772619c85723e598840667ca66e7298a250442df47eeb94b397d2a333ce62047",
+      "xmldsig-core-schema_v1.01.xsd": "f56744a5f51c03f027de13f39f869307091781a9ef1d91b1ebe14719ce28e1ac"
+    },
+    "runtime_tested": true
+  },
+  "sdk_test_schema": {
+    "package_source": {
+      "name": "nfephp-org/sped-nfe",
+      "version": "v5.2.6",
+      "reference": "b77e4fc93d24b64c83738130ce4ff74a3f57180d"
+    },
+    "files": {
+      "inutNFe_v4.00.xsd": "bdb5b01bc77885756f4660bb14f120ae5f8853f962deb50fbf42c96df65b8f29",
+      "leiauteInutNFe_v4.00.xsd": "bb9a47cea038c84d322189ea8694ae1f3c4f3cf2a5e6390e5e9674b5a0c115e5",
+      "tiposBasico_v4.00.xsd": "9f135cab6c724bc07c2d742eeb980c0f954e46598014ce543a9b360ee9782f0d",
+      "xmldsig-core-schema_v1.01.xsd": "78f924e7c9cbeb1e4be900b3b1e7faf2d901972635842980fd43dabb533c512b"
+    }
+  },
+  "schema_package_versions_identical": false,
+  "api_schema_validation_status": "runtime119_2052_and_analysis_passed_with_genuine_sdk_composer_nfephp5_2_11"
+}
