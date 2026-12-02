@@ -40,5 +40,23 @@
     }
   },
   "schema_package_versions_identical": false,
-  "api_schema_validation_status": "runtime119_2052_and_analysis_passed_with_genuine_sdk_composer_nfephp5_2_11"
+  "api_schema_validation_status": "runtime119_2052_and_analysis_passed_with_genuine_sdk_composer_nfephp5_2_11",
+  "invalidation_response_nt": {
+    "url": "https://www.nfe.fazenda.gov.br/portal/exibirArquivo.aspx?conteudo=bBbBVKSai3U%3D",
+    "path": "/tmp/vora-fiscal-inutilizacao-nt2025.pdf",
+    "sha256": "5a11a96dccb7ee0cc7c3f71f5b05863b9f2c2a0b77d64ab831381da5bbe317da",
+    "bytes": 1751478,
+    "title": "Reforma Tributaria do Consumo – Adequacoes NF-e/NFC-e",
+    "document_version": "Nota Tecnica2025.002-RTC versao1.36 Abril2026",
+    "used_pages": [
+      12,
+      13
+    ],
+    "used_for": [
+      "Identificador da resposta: protocolo precedido de ID, se assinatura opcional da UF.",
+      "Protocolo de inutilizacao com15 ou17 digitos.",
+      "Resposta assinada opcionalmente a criterio da UF."
+    ],
+    "not_a_current_consolidated_nt_matrix": true
+  }
 }

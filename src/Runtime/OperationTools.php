@@ -23,6 +23,40 @@ final class OperationTools extends Tools implements \JsonSerializable
 
     private bool $eventAttempted = false;
 
+    private bool $invalidationAttempted = false;
+
+    /** Exact signed range request; callback must durably fence the range before SOAP. */
+    public function invalidatePrepared(NFePreparedInvalidation $prepared, NFeConfiguration $configuration, callable $beforeSend): string
+    {
+        if ($this->invalidationAttempted) {
+            throw new RuntimeException('Prepared invalidation already attempted in this operation.');
+        }
+        $this->invalidationAttempted = true;
+        $prepared->assertConfiguration($configuration);
+        if (! empty($this->contingency->type) || (int) $this->modelo !== $configuration->model
+            || (int) $this->tpAmb !== $configuration->environment || (string) $this->config->cnpj !== $configuration->document
+            || (string) $this->config->siglaUF !== $configuration->uf || (string) $this->config->razaosocial !== $configuration->legalName
+            || (string) $this->config->schemes !== $configuration->schema || (string) $this->config->versao !== $configuration->xmlVersion) {
+            throw new RuntimeException('Prepared invalidation requires matching normal operation context.');
+        }
+        $this->servico('NfeInutilizacao', $configuration->uf, $configuration->environment);
+        if ($this->urlVersion !== '4.00' || $this->urlOperation !== 'NFeInutilizacao4' || $this->urlMethod !== 'nfeInutilizacaoNF') {
+            throw new RuntimeException('Unsupported prepared invalidation service contract.');
+        }
+        $payload = $prepared->requestXml();
+        if (! hash_equals($prepared->requestHash, hash('sha256', $payload))) {
+            throw new RuntimeException('Invalidation request differs from prepared bytes.');
+        }
+        $this->lastRequest = $payload;
+        $parameters = ['nfeDadosMsg' => $payload];
+        $body = '<nfeDadosMsg xmlns="'.$this->urlNamespace.'">'.$payload.'</nfeDadosMsg>';
+        $this->checkSoap();
+        $beforeSend($prepared->requestHash);
+
+        return (string) $this->soap->send($this->urlService, $this->urlMethod, $this->urlAction,
+            SOAP_1_2, $parameters, $this->soapnamespaces, $body, $this->objHeader);
+    }
+
     /** Exact already-signed event: never rebuild/truncate justification, change time or choose a new batch. */
     public function cancelPrepared(NFePreparedCancellation $prepared, callable $beforeSend): string
     {
