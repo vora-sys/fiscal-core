@@ -1,0 +1,75 @@
+{
+  "objective": 3359,
+  "requirement": 3364,
+  "source": "a4e6d16",
+  "base_remote": "3ce9e8962c0573696a7e24a8f7c57873d493b351",
+  "baseline_advisories": 12,
+  "baseline_affected_versions": {
+    "dompdf/dompdf": "3.1.5",
+    "guzzlehttp/guzzle": "7.12.3"
+  },
+  "patched_minimum_constraints": {
+    "dompdf/dompdf": "^3.1.6",
+    "guzzlehttp/guzzle": "^7.15.2"
+  },
+  "guzzle_is_directly_used_in": "src/Adapters/BrasilAPIAdapter.php",
+  "changed_packages": {
+    "guzzlehttp/promises": {
+      "before": "2.5.0",
+      "after": "2.6.2",
+      "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd"
+    },
+    "guzzlehttp/psr7": {
+      "before": "2.12.3",
+      "after": "2.13.6",
+      "reference": "2bd3dccf56e99cdacf74b1ad5e06a08a5a7739f2"
+    },
+    "guzzlehttp/guzzle": {
+      "before": "7.12.3",
+      "after": "7.17.2",
+      "reference": "fb9a458ae0be20eb36c5d16fefdf3ee4e303f080"
+    },
+    "dompdf/dompdf": {
+      "before": "v3.1.5",
+      "after": "v3.1.6",
+      "reference": "6d4b4eb8500f7a786da8868ba463a71b725a4005"
+    }
+  },
+  "added_or_removed_packages": false,
+  "old_runtime_files_preserved": 50,
+  "installed_audit": {
+    "exit_code": 0,
+    "advisories": 0,
+    "abandoned": [],
+    "raw_sha256": "0046e84f375c11ed2bdc90e758acd0530b66a6905121613e20e9fac2525684f2",
+    "path": "/tmp/vora-fiscal-sdk-seguranca-audit.json"
+  },
+  "primary_advisories": [
+    "https://github.com/dompdf/dompdf/security/advisories/GHSA-cx96-42px-69fm",
+    "https://github.com/guzzle/guzzle/security/advisories/GHSA-v5mv-p594-2x33"
+  ],
+  "local_tests": {
+    "runtime": {
+      "tests": 113,
+      "assertions": 1955,
+      "passed": true
+    },
+    "unit": {
+      "tests": 502,
+      "assertions": 2423,
+      "deprecations": 6,
+      "skipped": 9,
+      "passed": true,
+      "php": "8.4.22",
+      "existing_dependency_deprecations_not_suppressed": true
+    },
+    "full_analysis": {
+      "container": "vora-fiscal-sdk-seguranca-validacao",
+      "status": "running"
+    }
+  },
+  "api_baseline_audit_has_zero_advisories": true,
+  "api_operational_installations_unchanged": true,
+  "ci_adds_locked_dependency_audit": true,
+  "release_or_merge": false
+}
