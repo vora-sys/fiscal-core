@@ -1,0 +1,58 @@
+{
+  "nt004-20260209": {
+    "xmlVersion": "1.01",
+    "environment": 1,
+    "files": {
+      "DPS_v1.01.xsd": "fe45e5250a48e519aba89fc6a472863b8e602ed957778fb64692804933a00d0c",
+      "NFSe_v1.01.xsd": "af0bd2d8c50acba3d9c3f3f515426eca083b3f66e3211ce8dd48a7cf101818b8",
+      "tiposComplexos_v1.01.xsd": "e8e09d525574cc224ca6d1f8d8eb0366043ab2a3aa8d0d234058e6244d60e371",
+      "tiposSimples_v1.01.xsd": "8a4315ed9700d3375aa8ee444d01d610022bdb220bfc053ea5d26f21cdeec921",
+      "xmldsig-core-schema.xsd": "49848f732663aecb618d72ad6130c5c3240f0a10f3a1a8544b7d48a6c726046f"
+    }
+  },
+  "nt009-restrita-20261124": {
+    "xmlVersion": "1.01",
+    "environment": 2,
+    "files": {
+      "DPS_v1.01.xsd": "fe45e5250a48e519aba89fc6a472863b8e602ed957778fb64692804933a00d0c",
+      "NFSe_v1.01.xsd": "af0bd2d8c50acba3d9c3f3f515426eca083b3f66e3211ce8dd48a7cf101818b8",
+      "tiposComplexos_v1.01.xsd": "3e72f4d443dfefb6c9eb97c97719261e2c0bba7a1542193729a1799ac3abdb96",
+      "tiposSimples_v1.01.xsd": "e20074f552b2000227adcc89492ed9485b776ea96695b693444001d70c441e0c",
+      "xmldsig-core-schema.xsd": "8c9792a056aedcadfc95bf16f2d7448a35da40df71533e20aea37d0329980c48"
+    },
+    "operationIndicators": {
+      "version": "1.03.00",
+      "validFrom": "2026-11-01",
+      "codes": [
+        "010101",
+        "010102",
+        "010103",
+        "010106",
+        "020101",
+        "020102",
+        "020201",
+        "020202",
+        "020301",
+        "020401",
+        "030101",
+        "030102",
+        "040101",
+        "050101",
+        "050102",
+        "050201",
+        "060101",
+        "070101",
+        "070102",
+        "100101",
+        "100102",
+        "100201",
+        "100301",
+        "100302",
+        "100401",
+        "100501",
+        "100502",
+        "100601"
+      ]
+    }
+  }
+}
