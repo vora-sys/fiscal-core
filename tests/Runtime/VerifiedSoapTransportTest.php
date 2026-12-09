@@ -215,6 +215,7 @@ final class VerifiedSoapTransportTest extends TestCase
             $calls = 0;
             $guards = 0;
             $operationDirectory = null;
+            $transportFailure = null;
             $factory = new class implements SoapTransportFactory
             {
                 public \Closure $create;
@@ -224,17 +225,22 @@ final class VerifiedSoapTransportTest extends TestCase
                     return ($this->create)($certificate, $temporaryDirectory);
                 }
             };
-            $factory->create = function (Certificate $certificate, string $temporaryDirectory) use ($directory, $port, &$calls, &$guards, &$operationDirectory): SoapInterface {
+            $factory->create = function (Certificate $certificate, string $temporaryDirectory) use ($directory, $port, &$calls, &$guards, &$operationDirectory, &$transportFailure): SoapInterface {
                 $operationDirectory = $temporaryDirectory;
                 $transport = (new CurlSoapTransportFactory(1, $directory.'/ca.pem'))->create($certificate, $temporaryDirectory);
                 // Route only the endpoint to loopback; the real transport receives the signed request.
                 $route = $this->createMock(SoapInterface::class);
-                $route->expects(self::once())->method('send')->willReturnCallback(function (...$args) use ($transport, $port, &$calls, &$guards): string {
+                $route->expects(self::once())->method('send')->willReturnCallback(function (...$args) use ($transport, $port, &$calls, &$guards, &$transportFailure): string {
                     self::assertSame(1, $guards);
                     $calls++;
                     $args[0] = 'https://localhost:'.$port;
 
-                    return $transport->send(...$args);
+                    try {
+                        return $transport->send(...$args);
+                    } catch (\Throwable $error) {
+                        $transportFailure = $error;
+                        throw $error;
+                    }
                 });
 
                 return $route;
@@ -252,6 +258,7 @@ final class VerifiedSoapTransportTest extends TestCase
             self::assertSame(1, $guards);
             self::assertSame(1, $calls);
             self::assertDirectoryDoesNotExist($operationDirectory);
+            self::assertFileExists($directory.'/captured.json', $transportFailure === null ? 'Transport did not fail.' : get_class($transportFailure).': '.$transportFailure->getMessage());
             $captured = json_decode(file_get_contents($directory.'/captured.json'), true, flags: JSON_THROW_ON_ERROR);
             self::assertStringContainsString('<enviNFe ', $captured['body']);
             self::assertStringContainsString(F::key(), $captured['body']);
