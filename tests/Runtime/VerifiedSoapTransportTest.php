@@ -9,12 +9,12 @@ use NFePHP\Common\Soap\SoapCurl;
 use NFePHP\Common\Soap\SoapInterface;
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Runtime\CurlSoapTransportFactory;
-use sabbajohn\FiscalCore\Runtime\RuntimeException;
 use sabbajohn\FiscalCore\Runtime\NFeEmissionClient;
 use sabbajohn\FiscalCore\Runtime\NFeEmissionPreparer;
 use sabbajohn\FiscalCore\Runtime\NFeOperationState;
 use sabbajohn\FiscalCore\Runtime\NFeRuntime;
 use sabbajohn\FiscalCore\Runtime\PfxMaterial;
+use sabbajohn\FiscalCore\Runtime\RuntimeException;
 use sabbajohn\FiscalCore\Runtime\SecretValue;
 use sabbajohn\FiscalCore\Runtime\SoapTransportFactory;
 use Tests\Support\NFeEmissionFixture as F;
@@ -98,11 +98,12 @@ final class VerifiedSoapTransportTest extends TestCase
 
     public function test_real_tls_accepts_explicit_trust_and_preserves_soap_body_and_response_bytes(): void
     {
-        foreach ([SOAP_1_1, SOAP_1_2] as $version) {
+        foreach ([[SOAP_1_1, 'urn:synthetic'], [SOAP_1_2, 'urn:synthetic'],
+            [SOAP_1_1, '"urn:synthetic"'], [SOAP_1_2, '"urn:synthetic"']] as [$version, $action]) {
             [$directory, $port] = $this->server();
             $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
             $payload = '<signed id="synthetic"> exact bytes </signed>';
-            self::assertSame("\n<response>synthetic</response>\n", $soap->send('https://localhost:'.$port, action: 'urn:synthetic', soapver: $version, request: $payload));
+            self::assertSame("\n<response>synthetic</response>\n", $soap->send('https://localhost:'.$port, action: $action, soapver: $version, request: $payload));
             $captured = json_decode(file_get_contents($directory.'/captured.json'), true, flags: JSON_THROW_ON_ERROR);
             self::assertStringContainsString($payload, $captured['body']);
             self::assertSame($soap->requestBody, $captured['body']);

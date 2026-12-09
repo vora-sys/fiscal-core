@@ -59,6 +59,11 @@ final class VerifiedSoapTransport extends SoapBase
         $request = '',
         $soapheader = null
     ) {
+        // NFePHP supplies one quoted SOAPAction; accept that representation only.
+        // Validate the inner value before constructing our own HTTP header.
+        if (is_string($action) && strlen($action) >= 2 && $action[0] === '"' && str_ends_with($action, '"')) {
+            $action = substr($action, 1, -1);
+        }
         if (! in_array($soapver, [SOAP_1_1, SOAP_1_2], true)
             || ! is_string($action) || preg_match('/[\x00-\x20\x7f"\\\\]/', $action)) {
             throw new RuntimeException('Invalid SOAP request metadata.');
