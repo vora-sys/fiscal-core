@@ -3,8 +3,8 @@ name: PHP Composer
 on:
   push:
     branches: [ "main" ]
+  # Run the same checks for stacked SDK contracts before consumer adoption.
   pull_request:
-    branches: [ "main" ]
 
 permissions:
   contents: read
@@ -42,6 +42,9 @@ jobs:
 
     - name: Install dependencies
       run: composer install --prefer-dist --no-progress
+
+    - name: Audit installed dependencies
+      run: composer audit --locked --no-interaction
 
     - name: Run explicit runtime isolation tests
       run: composer test:runtime

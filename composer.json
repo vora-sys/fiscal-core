@@ -22,7 +22,9 @@
     "nfephp-org/sped-da": "^1.1",
     "brazanation/documents": "^2.1",
     "andreoneres/brasilapi-php": "^1.2",
-    "dompdf/dompdf": "^3.1"
+    "dompdf/dompdf": "^3.1.6",
+    "endroid/qr-code": "^5.0",
+    "guzzlehttp/guzzle": "^7.15.2"
 
   },
   "require-dev": {
@@ -34,7 +36,7 @@
     "test": "php -d memory_limit=512M vendor/bin/phpunit",
     "test:unit": "php -d memory_limit=512M vendor/bin/phpunit --testsuite Unit",
     "test:nfse": "php -d memory_limit=512M vendor/bin/phpunit --testsuite NFSe",
-    "test:ci": "ENABLE_EXTERNAL_TESTS=false php -d memory_limit=512M vendor/bin/phpunit --testsuite Unit",
+    "test:ci": "ENABLE_EXTERNAL_TESTS=false php -d memory_limit=512M vendor/bin/phpunit --testsuite Unit --display-warnings",
     "analyse:runtime": "php -d memory_limit=512M vendor/bin/phpstan analyse --configuration=phpstan-runtime.neon",
     "analyse": "php -d memory_limit=512M vendor/bin/phpstan analyse"
   },

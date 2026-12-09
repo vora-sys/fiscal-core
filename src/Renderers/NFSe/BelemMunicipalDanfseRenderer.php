@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace sabbajohn\FiscalCore\Renderers\NFSe;
 
-use sabbajohn\FiscalCore\Contracts\MunicipalDanfseRendererInterface;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use RuntimeException;
+use sabbajohn\FiscalCore\Contracts\MunicipalDanfseRendererInterface;
 
 final class BelemMunicipalDanfseRenderer implements MunicipalDanfseRendererInterface
 {
-    public function render(string $xmlNfse): string
+    public function render(string $xmlNfse, array $context = []): string
     {
-        $html = $this->renderHtml($xmlNfse);
+        $html = $this->renderHtml($xmlNfse, $context);
 
         $options = new Options;
         $options->set('isRemoteEnabled', false);

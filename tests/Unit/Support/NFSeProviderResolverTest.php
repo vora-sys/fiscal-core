@@ -2,18 +2,28 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2).'/Support/NFSeMunicipalContractFixture.php';
+
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Support\NFSeMunicipalCatalog;
 use sabbajohn\FiscalCore\Support\NFSeMunicipalProviderOverrides;
 use sabbajohn\FiscalCore\Support\NFSeProviderResolver;
+use Tests\Support\NFSeMunicipalContractFixture;
 
 final class NFSeProviderResolverTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        NFSeMunicipalContractFixture::forTest($this->name());
+        parent::setUp();
+    }
+
     /** @var string[] */
     private array $tempFiles = [];
 
     protected function tearDown(): void
     {
+        NFSeMunicipalContractFixture::reset();
         foreach ($this->tempFiles as $file) {
             if (is_file($file)) {
                 @unlink($file);

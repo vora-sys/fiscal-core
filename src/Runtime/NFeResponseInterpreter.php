@@ -101,6 +101,49 @@ final class NFeResponseInterpreter
             'document_protocol', $status, $documentStatus, protocol: $number, receivedAt: $this->value($info, 'dhRecbto'));
     }
 
+    /**
+     * Verified bounded protocol bytes for offline assembly; never proves provider transport or tenant authority.
+     *
+     * @return array{result: NFeOperationResult, xml: string}
+     */
+    public function authorizationProtocol(#[\SensitiveParameter] string $xml, NFeExpectedDocument $expected, string $operation, ?string $receipt = null): array
+    {
+        if (($operation === 'receipt') !== ($receipt !== null)) {
+            throw new RuntimeException('Processed NFe receipt does not match operation.');
+        }
+        [$result, $rootName] = match ($operation) {
+            'submission' => [$this->submission($xml, $expected), 'retEnviNFe'],
+            'receipt' => [$this->receipt($xml, $expected, $receipt), 'retConsReciNFe'],
+            'key' => [$this->key($xml, $expected), 'retConsSitNFe'],
+            default => throw new RuntimeException('Invalid processed NFe evidence operation.'),
+        };
+        if ($result->state !== NFeOperationState::Authorized || ! in_array($result->documentStatus, ['100', '150'], true)
+            || $result->protocol === null || ! preg_match('/\A(?:[0-9]{15}|[0-9]{17})\z/', $result->protocol)
+            || trim($result->protocol, '0') === '' || $result->receivedAt === null) {
+            throw new RuntimeException('Processed NFe requires verified authorization evidence.');
+        }
+        $root = $this->load($xml, $rootName);
+        if ($root === null) {
+            throw new RuntimeException('Processed NFe authorization payload is unavailable.');
+        }
+        $matching = [];
+        foreach ($this->children($root, 'protNFe') as $protocol) {
+            $info = NFeDocumentXml::child($protocol, 'infProt');
+            if (NFeDocumentXml::value($info, 'chNFe') === $expected->accessKey) {
+                $matching[] = $protocol;
+            }
+        }
+        if (count($matching) !== 1) {
+            throw new RuntimeException('Processed NFe protocol is missing or ambiguous.');
+        }
+        $protocolXml = $matching[0]->C14N(true, false);
+        if (! is_string($protocolXml)) {
+            throw new RuntimeException('Processed NFe protocol serialization failed.');
+        }
+
+        return ['result' => $result, 'xml' => $protocolXml];
+    }
+
     /** No exception/URL/message from a transport is retained. Never retries. */
     public function transportFailure(): NFeOperationResult
     {
