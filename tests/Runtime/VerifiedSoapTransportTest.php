@@ -210,8 +210,13 @@ final class VerifiedSoapTransportTest extends TestCase
         $at = new \DateTimeImmutable;
         $prepared = (new NFeEmissionPreparer)->prepare(F::configuration(), $material, $at,
             F::xml(), F::key(), '000000000000042', true);
+        $authorized = '<retEnviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb>'
+            .'<verAplic>SP_TEST</verAplic><cStat>104</cStat><xMotivo>Fixture sintetica</xMotivo><cUF>35</cUF><dhRecbto>2026-11-30T10:00:00-03:00</dhRecbto>'
+            .'<protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SP_TEST</verAplic>'
+            .'<chNFe>'.$prepared->expected->accessKey.'</chNFe><dhRecbto>2026-11-30T10:00:00-03:00</dhRecbto><nProt>135260000000001</nProt>'
+            .'<digVal>'.$prepared->expected->digestValue.'</digVal><cStat>100</cStat><xMotivo>Fixture sintetica</xMotivo></infProt></protNFe></retEnviNFe>';
         foreach ([['body' => '<r>'.str_repeat('x', 1048576).'</r>'],
-            ['body' => '<r/>', 'delay_microseconds' => 2300000]] as $response) {
+            ['body' => '<r/>', 'delay_microseconds' => 2300000], ['body' => $authorized]] as $response) {
             [$directory, $port] = $this->server(body: $response['body'], responseOptions: $response);
             $calls = 0;
             $guards = 0;
@@ -251,11 +256,19 @@ final class VerifiedSoapTransportTest extends TestCase
                     self::assertSame($prepared->requestHash, $hash);
                     $guards++;
                 });
-            self::assertSame(NFeOperationState::Unknown, $result->result->state);
-            self::assertSame('transport_outcome_unknown', $result->result->reason);
-            self::assertNull($result->responseXml());
-            self::assertNull($result->responseHash);
-            self::assertNull($result->responseBytes);
+            if ($response['body'] === $authorized) {
+                self::assertSame(NFeOperationState::Authorized, $result->result->state);
+                self::assertSame($authorized, $result->responseXml());
+                self::assertSame(hash('sha256', $authorized), $result->responseHash);
+                self::assertSame(strlen($authorized), $result->responseBytes);
+                self::assertNull($transportFailure);
+            } else {
+                self::assertSame(NFeOperationState::Unknown, $result->result->state);
+                self::assertSame('transport_outcome_unknown', $result->result->reason);
+                self::assertNull($result->responseXml());
+                self::assertNull($result->responseHash);
+                self::assertNull($result->responseBytes);
+            }
             self::assertSame(1, $guards);
             self::assertSame(1, $calls);
             self::assertDirectoryDoesNotExist($operationDirectory);
@@ -363,6 +376,23 @@ final class VerifiedSoapTransportTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Invalid SOAP trust bundle.');
         $factory->create($this->certificate(), $directory.'/client');
+    }
+
+    public function test_action_wrapper_cannot_hide_header_injection_or_nested_quotes(): void
+    {
+        $directory = sys_get_temp_dir().'/fiscal-tls-'.bin2hex(random_bytes(12));
+        mkdir($directory, 0700);
+        $this->directories[] = $directory;
+        $soap = (new CurlSoapTransportFactory(1))->create($this->certificate(), $directory.'/client');
+        foreach (["\"urn:ok\r\nX-Injected: yes\"", '"urn:bad\\value"', '""urn:bad""', '"urn:bad', 'urn:bad"'] as $action) {
+            try {
+                $soap->send('https://localhost:1', action: $action, request: '<request/>');
+                self::fail('Invalid action accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Invalid SOAP request metadata.', $error->getMessage());
+                self::assertDirectoryDoesNotExist($directory.'/client/certs');
+            }
+        }
     }
 
     public function test_insecure_policy_and_plain_http_are_rejected_before_io(): void
