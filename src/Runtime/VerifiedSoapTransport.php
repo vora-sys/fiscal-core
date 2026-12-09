@@ -9,6 +9,11 @@ use NFePHP\Common\Soap\SoapBase;
 /** Operation-local HTTPS transport. Never delegates IO to the upstream SoapCurl. */
 final class VerifiedSoapTransport extends SoapBase
 {
+    private const MAX_RESPONSE_BYTES = 1048576;
+
+    // Cumulative across status lines, interim responses, headers and trailers.
+    private const MAX_HEADER_BYTES = 65536;
+
     public function loadCA(string $capath)
     {
         if (! is_file($capath) || ! is_readable($capath)) {
@@ -85,6 +90,8 @@ final class VerifiedSoapTransport extends SoapBase
 
     private function exchange(mixed $url, string $method, array $headers, string $body): string
     {
+        $this->responseBody = '';
+        $this->responseHead = '';
         $parts = is_string($url) ? parse_url($url) : false;
         if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https'
             || empty($parts['host']) || isset($parts['user']) || isset($parts['pass']) || isset($parts['fragment'])) {
@@ -97,8 +104,8 @@ final class VerifiedSoapTransport extends SoapBase
             throw new RuntimeException('Invalid SOAP transport security policy.');
         }
         $this->saveTemporarilyKeyFiles();
-        $this->responseBody = '';
-        $this->responseHead = '';
+        $responseBody = '';
+        $responseHead = '';
         try {
             $curl = curl_init();
             if ($curl === false) {
@@ -118,10 +125,29 @@ final class VerifiedSoapTransport extends SoapBase
                     CURLOPT_SSLKEY => $this->tempdir.$this->prifile,
                     CURLOPT_KEYPASSWD => $this->temppass,
                     CURLOPT_CONNECTTIMEOUT => $this->soaptimeout,
-                    CURLOPT_TIMEOUT => $this->soaptimeout + 20,
+                    CURLOPT_TIMEOUT => $this->soaptimeout,
                     CURLOPT_HTTP_VERSION => $this->httpver,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_HEADER => true,
+                    CURLOPT_RETURNTRANSFER => false,
+                    CURLOPT_HEADER => false,
+                    // Bound received bytes before appending, even without Content-Length.
+                    CURLOPT_WRITEFUNCTION => static function ($handle, string $chunk) use (&$responseBody): int {
+                        $bytes = strlen($chunk);
+                        if ($bytes > self::MAX_RESPONSE_BYTES - strlen($responseBody)) {
+                            return 0;
+                        }
+                        $responseBody .= $chunk;
+
+                        return $bytes;
+                    },
+                    CURLOPT_HEADERFUNCTION => static function ($handle, string $line) use (&$responseHead): int {
+                        $bytes = strlen($line);
+                        if ($bytes > self::MAX_HEADER_BYTES - strlen($responseHead)) {
+                            return 0;
+                        }
+                        $responseHead .= $line;
+
+                        return $bytes;
+                    },
                     // Do not inherit environment proxy credentials or negotiate replaying authentication.
                     CURLOPT_PROXY => empty($this->proxyIP) ? '' : $this->proxyIP.':'.$this->proxyPort,
                     CURLOPT_PROXYTYPE => CURLPROXY_HTTP,
@@ -144,14 +170,13 @@ final class VerifiedSoapTransport extends SoapBase
                 if (! curl_setopt_array($curl, $options)) {
                     throw new RuntimeException('SOAP HTTPS configuration failed.');
                 }
-                $raw = curl_exec($curl);
+                $completed = curl_exec($curl);
                 $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
-                $headBytes = (int) curl_getinfo($curl, CURLINFO_HEADER_SIZE);
-                if (! is_string($raw) || curl_errno($curl) !== 0) {
+                if ($completed !== true || curl_errno($curl) !== 0) {
                     throw new RuntimeException('SOAP HTTPS exchange failed.');
                 }
-                $this->responseHead = substr($raw, 0, $headBytes);
-                $this->responseBody = substr($raw, $headBytes);
+                $this->responseHead = $responseHead;
+                $this->responseBody = $responseBody;
             } finally {
                 curl_close($curl);
             }
@@ -174,6 +199,9 @@ final class VerifiedSoapTransport extends SoapBase
 
             return $this->responseBody;
         } catch (\Throwable) {
+            // Partial/invalid bytes are not a fiscal observation and must not escape.
+            $this->responseBody = '';
+            $this->responseHead = '';
             // Never expose payloads, temporary key paths or endpoint credentials through transport errors.
             throw new RuntimeException('SOAP HTTPS exchange failed.');
         }

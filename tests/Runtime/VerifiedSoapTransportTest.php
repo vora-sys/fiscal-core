@@ -135,6 +135,18 @@ final class VerifiedSoapTransportTest extends TestCase
         }
     }
 
+    public function test_header_boundary_is_inclusive_and_preserves_exact_bytes(): void
+    {
+        $body = '<r/>';
+        $base = "HTTP/1.1 200 Test\r\nConnection: close\r\nContent-Type: text/xml\r\nContent-Length: 4\r\n\r\n";
+        $pad = 'X-Pad: '.str_repeat('x', 65536 - strlen($base) - 9)."\r\n";
+        [$directory, $port] = $this->server(body: $body, responseOptions: ['extra_headers' => $pad]);
+        $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+        self::assertSame($body, $soap->send('https://localhost:'.$port, request: '<request/>'));
+        self::assertSame(65536, strlen($soap->responseHead));
+        self::assertStringContainsString($pad, $soap->responseHead);
+    }
+
     public function test_header_budget_includes_interim_responses_and_chunked_trailers(): void
     {
         $pad = 'X-Pad: '.str_repeat('x', 40000)."\r\n";
