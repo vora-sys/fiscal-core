@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2).'/Support/NFSeMunicipalContractFixture.php';
+
 require_once dirname(__DIR__, 2).'/Support/TestCertificateFile.php';
 
 use PHPUnit\Framework\TestCase;
@@ -9,6 +11,7 @@ use sabbajohn\FiscalCore\Facade\NFSeFacade;
 use sabbajohn\FiscalCore\Support\CertificateManager;
 use sabbajohn\FiscalCore\Support\ConfigManager;
 use sabbajohn\FiscalCore\Support\ProviderRegistry;
+use Tests\Support\NFSeMunicipalContractFixture;
 
 final class NFSeFacadeBootstrapTest extends TestCase
 {
@@ -38,6 +41,7 @@ final class NFSeFacadeBootstrapTest extends TestCase
 
     protected function setUp(): void
     {
+        NFSeMunicipalContractFixture::forTest($this->name());
         $this->projectRoot = dirname(__DIR__, 3);
         $this->originalCwd = getcwd();
         $this->certificateFile = TestCertificateFile::create(
@@ -54,6 +58,7 @@ final class NFSeFacadeBootstrapTest extends TestCase
 
     protected function tearDown(): void
     {
+        NFSeMunicipalContractFixture::reset();
         chdir($this->originalCwd);
         $this->clearEnvironment();
         TestCertificateFile::cleanup($this->certificateFile['path'] ?? null);

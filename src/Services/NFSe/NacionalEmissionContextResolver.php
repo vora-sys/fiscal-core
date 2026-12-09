@@ -32,6 +32,7 @@ final class NacionalEmissionContextResolver
         $emissionCity = $this->digits($payload['cLocEmi'] ?? $issuer['codigoMunicipio'] ?? '');
         $incidence = $this->incidence->resolve($payload);
         $context = [
+            'representation_version' => 2,
             'resolved_at' => gmdate(DATE_ATOM),
             'municipio_emissao' => $emissionCity,
             'incidencia_iss' => $incidence,
@@ -168,9 +169,7 @@ final class NacionalEmissionContextResolver
             $record = is_array($cnc->data['correspondencia'] ?? null) ? $cnc->data['correspondencia'] : null;
             $unambiguous = ($cnc->data['correspondencia_inequivoca'] ?? false) === true;
             if ($this->fresh($cnc) && $cnc->found() && ($record === null || ! $unambiguous)) {
-                $context['warnings'][] = $localIm !== ''
-                    ? 'O CNC não confirmou uma inscrição municipal única para o emitente; a IM informada foi preservada e a SEFIN fará a validação final.'
-                    : 'O CNC não confirmou uma inscrição municipal única para o emitente; nenhuma IM foi selecionada e a SEFIN fará a validação final.';
+                $this->fail('O CNC nao confirmou uma inscricao municipal unica para o emitente.', 'NFSE_NACIONAL_CNC_IM_NAO_CONFIRMADA', 'payload.emitente.inscricao_municipal', $cnc);
             }
             if ($this->fresh($cnc) && $record !== null && $unambiguous && $this->cncExplicitlyDisabled($record)) {
                 $this->fail('Emitente está inequivocamente desabilitado para emissão no CNC.', 'NFSE_NACIONAL_CNC_NAO_HABILITADO', 'payload.emitente.cpf_cnpj', $cnc);
@@ -210,6 +209,9 @@ final class NacionalEmissionContextResolver
     public function reuse(array $payload, array $context): ?array
     {
         unset($payload['_nfse_nacional_remote_context']);
+        if (($context['representation_version'] ?? null) !== 2) {
+            return null;
+        }
         $validUntil = strtotime((string) ($context['valid_until'] ?? ''));
         if ($validUntil === false || $validUntil <= time()) {
             return null;
@@ -221,7 +223,10 @@ final class NacionalEmissionContextResolver
         $cncData = is_array($cncSnapshot['data'] ?? null) ? $cncSnapshot['data'] : [];
         if (($cncSnapshot['status'] ?? null) === 'encontrado') {
             $record = is_array($cncData['correspondencia'] ?? null) ? $cncData['correspondencia'] : null;
-            if ($record !== null && ($cncData['correspondencia_inequivoca'] ?? false) === true) {
+            if ($record === null || ($cncData['correspondencia_inequivoca'] ?? false) !== true) {
+                return null;
+            }
+            if ($record !== null) {
                 $officialIm = $this->cncMunicipalRegistration($record);
                 if ($officialIm !== null) {
                     $payload['prestador']['inscricaoMunicipal'] = $officialIm;
@@ -321,9 +326,9 @@ final class NacionalEmissionContextResolver
             return null;
         }
 
-        $registration = trim((string) $value);
+        $registration = (string) $value;
 
-        return $registration !== '' ? $registration : null;
+        return trim($registration) !== '' ? $registration : null;
     }
 
     private function extractRate(array $data): ?float

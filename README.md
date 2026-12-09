@@ -791,3 +791,5 @@ Consulta explícita de CC-e por evento assinado retido: [contrato e limites](doc
 Exportação offline de XML processado da CC-e: [contrato, validações e responsabilidades do consumidor](docs/NFE-CORRECAO-PROCESSADA.md).
 
 A montagem local do XML autorizado modelo55 está documentada em [NF-e processada](docs/NFE-PROCESSADA.md), separada de transmissão, estado fiscal e impressão.
+
+O runtime dispõe de [DANFE NF-e offline](docs/DANFE-NFE-RUNTIME.md) a partir de XML processado validado, com instante explícito e metadados privados. Persistência e autoridade de impressão pertencem ao consumidor.
