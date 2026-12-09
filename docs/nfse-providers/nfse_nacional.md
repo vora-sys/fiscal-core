@@ -1,5 +1,7 @@
 # nfse_nacional
 
+O SDK oferece [preparação offline de DPS com perfil explícito](../NFSE-NACIONAL-OFFLINE.md).
+
 ## Identificação
 
 - Provider: `NacionalProvider`
