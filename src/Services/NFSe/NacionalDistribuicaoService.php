@@ -4,6 +4,7 @@ namespace sabbajohn\FiscalCore\Services\NFSe;
 
 use sabbajohn\FiscalCore\Contracts\NfseNacionalDistribuicaoInterface;
 use sabbajohn\FiscalCore\DTO\NFSe\Nacional\NacionalApiResult;
+use sabbajohn\FiscalCore\Support\NfseNacionalAccessKey;
 
 final class NacionalDistribuicaoService implements NfseNacionalDistribuicaoInterface
 {
@@ -31,7 +32,7 @@ final class NacionalDistribuicaoService implements NfseNacionalDistribuicaoInter
 
     public function consultarEventosDistribuidos(string $chaveAcesso): NacionalApiResult
     {
-        $chave = strtoupper(preg_replace('/[^A-Za-z0-9]+/', '', $chaveAcesso) ?? '');
+        $chave = NfseNacionalAccessKey::normalize(strtoupper(preg_replace('/[^A-Za-z0-9]+/', '', $chaveAcesso) ?? ''));
         if ($chave === '') {
             throw new \InvalidArgumentException('Chave de acesso é obrigatória.');
         }

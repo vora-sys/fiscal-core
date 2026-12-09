@@ -1,0 +1,214 @@
+{
+  "objective": 3359,
+  "requirement": 3413,
+  "source": "2eb6db5",
+  "base_local": "18541853921e5b83968cf7ab27faa2f36ecc1977",
+  "base_remote": "3ce9e8962c0573696a7e24a8f7c57873d493b351",
+  "runtime": {
+    "tests": 119,
+    "assertions": 2052,
+    "passed": true,
+    "nfephp": "5.2.6"
+  },
+  "analysis": {
+    "memory_limit": "512M",
+    "passed": true,
+    "prior_128M_failure_preserved": true
+  },
+  "transport_added": false,
+  "api_integration": false,
+  "release": false,
+  "homologation": false,
+  "new_runtime_files": 4,
+  "previous_runtime_files_unchanged": 50,
+  "pending": [
+    "CI remoto PHP8.1/8.2 do novo contrato.",
+    "Cliente preparado/guarda/retorno tipado e fluxo duravel na API, exclusao mutua com numeracao, reconciliacao e homologacao.",
+    "CPF/varianteMT requer contrato especifico."
+  ],
+  "terminal_containers": [
+    {
+      "name": "vora-fiscal-sdk28-inutilizacao-inicial",
+      "id": "a67aa351c5583065be96c4ad569d556911b929d628f69c728994fb642b53a481",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpunit",
+        "--no-logging",
+        "--do-not-cache-result",
+        "tests/Runtime/NFeInvalidationTest.php"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-02T00:27:28.310196886Z",
+        "FinishedAt": "2026-12-02T00:27:31.113396642Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk28-inutilizacao-inicial.log",
+      "log_sha256": "803bc9eefbfed58dcf32f3378485cf6d02673601527791dd2a4cbdac1bf53086",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk28-inutilizacao-runtime",
+      "id": "a431739137e0b5a9c224f8c052dd9edabea74cf7abcc7e2fac18fdafe66f7ccd",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "sh",
+        "-ec",
+        "vendor/bin/phpunit --no-logging --do-not-cache-result --testsuite Runtime; vendor/bin/phpstan analyse --configuration=phpstan-runtime.neon --no-progress"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 1,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-02T00:27:55.810187206Z",
+        "FinishedAt": "2026-12-02T00:29:07.291989643Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk28-inutilizacao-runtime.log",
+      "log_sha256": "778f64abb3ca70315b3f94f66d03535801f6ea781ad9030aa75060c918884310",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk28-inutilizacao-analise",
+      "id": "fea060fa1d62077e377caa00da79655446daca523af57a7bc3e6fd786457142a",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "vendor/bin/phpstan",
+        "analyse",
+        "--configuration=phpstan-runtime.neon",
+        "--memory-limit=512M",
+        "--no-progress"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-02T00:29:35.032981731Z",
+        "FinishedAt": "2026-12-02T00:29:57.567902349Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk28-inutilizacao-analise.log",
+      "log_sha256": "9dd3eeb023e498eff4ab6e14af3d76d6e6c7672da330c9e3edf35753590df0d7",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk28-inutilizacao-ano",
+      "id": "650083a06622e32af5dcd026e1b902d1e9eb2a1d2045be699348211de797da2d",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "sh",
+        "-ec",
+        "vendor/bin/phpunit --no-logging --do-not-cache-result --testsuite Runtime; vendor/bin/phpstan analyse --configuration=phpstan-runtime.neon --memory-limit=512M --no-progress"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-02T00:30:47.695999415Z",
+        "FinishedAt": "2026-12-02T00:32:06.277696996Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk28-inutilizacao-ano.log",
+      "log_sha256": "bc0814afc94c89d88336b37b8f8375ad33d0fc7af79ca58c99daeff3f7216435",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk28-matriz-composer",
+      "id": "e1ddc602c37c97be54848d28832a31e29cbe8dd525560488d1d52a7331c24e04",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "composer",
+        "update",
+        "nfephp-org/sped-nfe:5.2.11",
+        "--no-scripts",
+        "--no-interaction",
+        "--with-dependencies",
+        "--minimal-changes"
+      ],
+      "network": "bridge",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-02T00:33:33.908990549Z",
+        "FinishedAt": "2026-12-02T00:33:44.872891298Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk28-matriz-composer.log",
+      "log_sha256": "e84ced1407a2b4c791ff59d6e85c3ec0d64993b4677f48e0e597595790d28cdf",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk28-matriz-runtime",
+      "id": "4d9aae135213377df8e16df57f41a079141c1554fd2c6a0f378aef1a1e8a652b",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "sh",
+        "-ec",
+        "composer validate --strict; vendor/bin/phpunit --no-logging --do-not-cache-result --testsuite Runtime; vendor/bin/phpstan analyse --configuration=phpstan-runtime.neon --memory-limit=512M --no-progress"
+      ],
+      "network": "none",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 0,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-02T00:34:03.17554227Z",
+        "FinishedAt": "2026-12-02T00:35:48.108006074Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk28-matriz-runtime.log",
+      "log_sha256": "909947b1d80fd6bda8f4adfac86397d54dafe36658ca4cfcef086fc440e9537a",
+      "removed": true
+    },
+    {
+      "name": "vora-fiscal-sdk28-matriz-audit",
+      "id": "cee833822fbc76ed39587b940017bed1120d97c5996db9163c3bc9e84e5465d6",
+      "image_id": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "composer",
+        "audit",
+        "--format=json"
+      ],
+      "network": "bridge",
+      "state": {
+        "Status": "exited",
+        "ExitCode": 1,
+        "OOMKilled": false,
+        "StartedAt": "2026-12-02T00:34:10.319544839Z",
+        "FinishedAt": "2026-12-02T00:34:14.231135524Z"
+      },
+      "log": "/tmp/vora-fiscal-sdk28-matriz-audit.log",
+      "log_sha256": "f1020a188cf3e38c4d41eb86bd3cbf50801ce7804788ca90dddd5ccc1effac21",
+      "removed": true
+    }
+  ],
+  "nfephp_matrix": {
+    "5.2.6": {
+      "tests": 119,
+      "assertions": 2052,
+      "runtime_passed": true,
+      "analysis_passed": true
+    },
+    "5.2.11": {
+      "source": "09ca2a299cb5ee373f49bb0da56c892bc3e393de",
+      "genuine_composer_install": true,
+      "tests": 119,
+      "assertions": 2052,
+      "runtime_passed": true,
+      "analysis_passed": true,
+      "composer_strict_passed": true,
+      "same_version_as_api_nfephp": true,
+      "not_same_full_dependency_lock_as_api": true
+    }
+  },
+  "security_audit": {
+    "advisories": 12,
+    "affected_packages": [
+      "dompdf/dompdf",
+      "guzzlehttp/guzzle"
+    ],
+    "before_security_patch": true,
+    "patch_worktree": "fiscal-core-dependencias-seguranca-3359",
+    "runtime_pass_does_not_prove_security_acceptance": true
+  }
+}

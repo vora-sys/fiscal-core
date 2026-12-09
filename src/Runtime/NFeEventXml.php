@@ -29,7 +29,8 @@ final class NFeEventXml
 
     private static function parse(#[\SensitiveParameter] string $xml, string $rootName, int $maximum, bool $soap, string $service, bool $responsePrefixes): DOMDocument
     {
-        if (! in_array($service, ['NFeRecepcaoEvento4', 'NFeConsultaProtocolo4'], true)) {
+        if (! in_array($service, ['NFeRecepcaoEvento4', 'NFeConsultaProtocolo4', 'NFeInutilizacao4'], true)
+            || ($service === 'NFeInutilizacao4' && $rootName !== 'retInutNFe')) {
             throw new RuntimeException('Invalid event SOAP service.');
         }
         if ($xml === '' || strlen($xml) > $maximum || ! preg_match('//u', $xml)

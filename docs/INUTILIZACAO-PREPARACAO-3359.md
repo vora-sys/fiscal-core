@@ -1,0 +1,13 @@
+# Preparação explícita de inutilização de numeração
+
+Entrega parcial de VF-07.06/#3413, integrante do objetivo3359. O SDK recebe emitente CNPJ,UF,ambiente,modelo55/65,ano de quatro dígitos,série,faixa inclusiva e justificativa. Nenhum ano, número, série ou identidade é escolhido pelo relógio global ou por um cadastro implícito. CPF/varianteMT ainda exige extensão específica; rejeição explícita impede presumir suporte ao leiaute padrãoCNPJ.
+
+`NFeInvalidationPreparer::prepare` confere a configuração, impede ano superior ao do instante informado, assina `infInut` offline e devolve `NFePreparedInvalidation`. O instante também valida o certificado. A faixa não é expandida em um array por número. Os identificadores usam campos com largura fixa, preservando inclusive série0 e limites de nove dígitos. O ano mínimo2006 segue a regra do [MOC7.0, AnexoI](https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-i-leiaute-e-rv.pdf); isso não representa revisão consolidada das NTs vigentes.
+
+`NFePreparedInvalidation::restore` reabre somente XML limitado, sem DTD/entidades/arquivos externos, exige o XSD instalado, confere todos os campos esperados e verifica digest, assinatura e fingerprint. Conserva os bytes assinados exatos e seu SHA256. A configuração preparada também fixa o nome do emitente e a revisão de schema. JSON/debug omitem identidade e justificativa; serialização PHP é recusada. A restauração histórica não reavalia o ano pelo relógio atual.
+
+Os testes usam certificados sintéticos, assinatura e XSD reais de PL_010_V1.30, sem rede ou bootstrapLaravel. CobremNF-e/NFC-e,caracteres UTF8,limites de tamanho,faixa invertida,contextos divergentes,alteração de campos/assinatura,DTD,wrapping e redaction. Os hashes do manual e das dependências XSD ficam em INUTILIZACAO-FONTES-3359.json.
+
+Ainda faltam transporte preparado com guarda obrigatória, interpretação tipada de retorno e reconciliação, integraçãoAPI de intenção/posse/recibo e exclusão mútua com a reserva/emissão, além de homologação externa. Preparar XML não inutiliza números, não reserva série e não concede autoridade tenant. Os clientes existentes e as instalaçõesAPI não foram alterados por esta entrega. Nenhum merge,tag,release ou ativação fiscal.
+
+Matriz local PHP8.4:119/2052 e análiseRuntime512MiB passam em instalações Composer reais com NFePHP5.2.6 e5.2.11. A segunda versão coincide com a dependênciaNFePHP da API, sem afirmar igualdade de todo o lock. A auditoria dessa instalação identificou12 avisos herdados de Dompdf/Guzzle; a atualização está separada em fiscal-core-dependencias-seguranca-3359. Esses resultados de runtime não aprovam o aceite de segurança ou a homologação.

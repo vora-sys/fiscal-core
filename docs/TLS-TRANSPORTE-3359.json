@@ -1,0 +1,282 @@
+{
+  "objective": 3359,
+  "requirement_context": 3364,
+  "status": "strict_transport_implemented_local_runtime_matrices_passed_ci_and_api_adoption_pending",
+  "base_local_source": "0d442c2",
+  "base_public_sdk": "43e8bdc303bf1ceffad6078c4f3e75da95b42b4a",
+  "finding": "Default runtime factory uses SoapCurl. send sets CURLOPT_SSL_VERIFYPEER=0; disableSecurity(false) only restores VERIFYHOST=2 and optional CAINFO. Peer chain remains unverified in both installed dependency matrices.",
+  "source_files": {
+    "sdk526": {
+      "path": "/home/sabbajohn/Projects/fiscal-core-inutilizacao-transporte-3359/vendor/nfephp-org/sped-common/src/Soap/SoapCurl.php",
+      "sha256": "4e2d87dad8f9eaf47ba85f040267c51672342e2b875e5cbe4f44f2c0dcd09b3d"
+    },
+    "api5211": {
+      "path": "/home/sabbajohn/Projects/vora-fiscal-adocao-sdk-inutilizacao/vendor/nfephp-org/sped-common/src/Soap/SoapCurl.php",
+      "sha256": "9d380a2d1a6259d6cffaf4db21ea0b5647a05ab9a73a46b44162de5995c8be87"
+    },
+    "factory": {
+      "path": "src/Runtime/CurlSoapTransportFactory.php",
+      "sha256": "a28da1d58cd54375434ffac3658792140a4a331a716c8e33803ee6c1d6abc9a8"
+    }
+  },
+  "primary_sources": [
+    "https://curl.se/libcurl/c/CURLOPT_SSL_VERIFYPEER.html",
+    "https://curl.se/libcurl/c/CURLOPT_SSL_VERIFYHOST.html"
+  ],
+  "required_next": [
+    "finish full analysis and Unit, publish draft and run real PHP8.1/8.2 CI",
+    "adopt genuine SDK commit in API preserving preparation artifact provenance and requiring new current capability approval",
+    "implement durable send guard/observation/receipt/reconciliation/outbox consumer without real fiscal transmissions"
+  ],
+  "fiscal_transmission_performed": false,
+  "api_processors_enabled": false,
+  "shared_prs_merged": false,
+  "release_performed": false,
+  "implementation_source": "89f05f23d9e5a5fa4b8b52a551e0d24f2ca3fc14",
+  "source_files_describe": "insecure inherited baseline, preserved for diagnosis",
+  "local_checks": {
+    "php": "8.4.22",
+    "runtime_nfephp_5_2_6": {
+      "tests": 139,
+      "assertions": 2306,
+      "exit_code": 0
+    },
+    "runtime_nfephp_5_2_11": {
+      "tests": 139,
+      "assertions": 2306,
+      "exit_code": 0
+    },
+    "runtime_analysis": {
+      "exit_code": 0
+    },
+    "full_analysis": "running",
+    "unit": "running",
+    "pint": {
+      "files": 4,
+      "exit_code": 0
+    }
+  },
+  "verified_invariants": [
+    "real loopback TLS under Docker network none; no fiscal endpoint",
+    "upstream negative control demonstrably accepts untrusted chain with disableSecurity(false)",
+    "strict transport trusts configured CA and rejects untrusted chain and hostname mismatch before HTTP payload",
+    "mTLS A/B/A proves exact operation certificate fingerprint",
+    "SOAP1.1/1.2 body unchanged; original response whitespace retained",
+    "encrypted private key and destructor cleanup; no environment proxy coupling",
+    "HTTPS only; mandatory peer and hostname verification; no redirect or application retry loop",
+    "HTTP302/500 never classified as success",
+    "WSDL applies same TLS trust policy",
+    "explicit bundle removed after factory creation fails closed"
+  ],
+  "terminal_containers": [
+    {
+      "name": "vora-fiscal-tls-direcionado",
+      "id": "be7ab0115ab325bc9ad9488b57b8b637f0a0d4d606223473bf140fb759e3cf4e",
+      "image": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "php",
+        "-d",
+        "memory_limit=512M",
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Runtime",
+        "--filter",
+        "VerifiedSoapTransportTest",
+        "--no-logging"
+      ],
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-02T04:04:07.120030908Z",
+        "FinishedAt": "2026-12-02T04:04:17.115602513Z"
+      },
+      "log": "/tmp/vora-fiscal-tls-direcionado.log",
+      "log_sha256": "25c78c936883292648b61d5716d8f82c2ca57b55991131d4f4419a2bb0032390"
+    },
+    {
+      "name": "vora-fiscal-tls-direcionado-curl",
+      "id": "04e0d85eca54a4ae8aa3788d6aa5b182e014dd2d56ecd818a8bf6c8e94c25cd7",
+      "image": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "php",
+        "-d",
+        "memory_limit=512M",
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Runtime",
+        "--filter",
+        "VerifiedSoapTransportTest",
+        "--no-logging"
+      ],
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-02T04:05:45.331006401Z",
+        "FinishedAt": "2026-12-02T04:05:48.157598212Z"
+      },
+      "log": "/tmp/vora-fiscal-tls-direcionado-curl.log",
+      "log_sha256": "1402a9a4ab200939272528379dbf596575b927bbec293f76c36c19931dddfbd6"
+    },
+    {
+      "name": "vora-fiscal-tls-runtime526",
+      "id": "117502cb818a72538be1867b89ae8f3e3d51b7924884d28a2ad171a647054939",
+      "image": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "php",
+        "-d",
+        "memory_limit=512M",
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Runtime",
+        "--no-logging"
+      ],
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-02T04:06:07.590913036Z",
+        "FinishedAt": "2026-12-02T04:07:27.514148681Z"
+      },
+      "log": "/tmp/vora-fiscal-tls-runtime526.log",
+      "log_sha256": "6d8bdb9393d7e411b3d7623919f1a88ea78a731e501e9072b832dd60764138b7"
+    },
+    {
+      "name": "vora-fiscal-tls-runtime5211",
+      "id": "a82cd14807b2e252e4f3b20cb740bfd7ecd13a840d74bdfb9f7ec84ab54392ef",
+      "image": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "php",
+        "-d",
+        "memory_limit=512M",
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Runtime",
+        "--no-logging"
+      ],
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-02T04:06:09.890945847Z",
+        "FinishedAt": "2026-12-02T04:07:28.180273416Z"
+      },
+      "log": "/tmp/vora-fiscal-tls-runtime5211.log",
+      "log_sha256": "7aac52c7d3d0c3502d944c53cc98dd39378f80c2ce2d2d62c999d483365fe134"
+    },
+    {
+      "name": "vora-fiscal-tls-mtls",
+      "id": "aae92f84cdfb70a398476617ba95cc17bff9268dce38c1cd1dba094b92dea4f4",
+      "image": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "php",
+        "-d",
+        "memory_limit=512M",
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Runtime",
+        "--filter",
+        "test_mutual_tls",
+        "--no-logging"
+      ],
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-02T04:07:19.833128019Z",
+        "FinishedAt": "2026-12-02T04:07:24.592536757Z"
+      },
+      "log": "/tmp/vora-fiscal-tls-mtls.log",
+      "log_sha256": "089594156cd2e0aa87a86f5dde33d2461312f0679c615f5f27f24eb018d66fa2"
+    },
+    {
+      "name": "vora-fiscal-tls-runtime526-final",
+      "id": "6dc315bd9c77adbdd57938450eb11c6c93805ae99a51bf34b7dc3fb54aa2ded0",
+      "image": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "php",
+        "-d",
+        "memory_limit=512M",
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Runtime",
+        "--no-logging"
+      ],
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-02T04:08:12.07149071Z",
+        "FinishedAt": "2026-12-02T04:09:40.449157203Z"
+      },
+      "log": "/tmp/vora-fiscal-tls-runtime526-final.log",
+      "log_sha256": "c868abd2b86fde128382c795caaae60f7f4a8492253c3102a415f991dfdc18ee"
+    },
+    {
+      "name": "vora-fiscal-tls-runtime5211-final",
+      "id": "a4af460390c2e41f11caaa576436df0f947c27de4d3d423cb744612e938fc1aa",
+      "image": "sha256:d466e9ff45e93b994df0c854064c84d855aaf9ee444e948a6c2a67721124c77f",
+      "command": [
+        "php",
+        "-d",
+        "memory_limit=512M",
+        "vendor/bin/phpunit",
+        "--testsuite",
+        "Runtime",
+        "--no-logging"
+      ],
+      "state": {
+        "Status": "exited",
+        "Running": false,
+        "Paused": false,
+        "Restarting": false,
+        "OOMKilled": false,
+        "Dead": false,
+        "Pid": 0,
+        "ExitCode": 0,
+        "Error": "",
+        "StartedAt": "2026-12-02T04:08:17.105067476Z",
+        "FinishedAt": "2026-12-02T04:09:40.840980108Z"
+      },
+      "log": "/tmp/vora-fiscal-tls-runtime5211-final.log",
+      "log_sha256": "d9ebc37c345a8711a078dc42a9c703579abc8cf757d27ecedb47068e71c34e77"
+    }
+  ]
+}

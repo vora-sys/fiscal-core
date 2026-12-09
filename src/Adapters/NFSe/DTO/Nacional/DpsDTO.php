@@ -2,6 +2,8 @@
 
 namespace sabbajohn\FiscalCore\Adapters\NFSe\DTO\Nacional;
 
+use sabbajohn\FiscalCore\Support\NfseNacionalAccessKey;
+
 final class DpsDTO
 {
     private PrestadorDTO $prestador;
@@ -78,7 +80,7 @@ final class DpsDTO
         $subst = DpsPayloadHelper::firstArray([$payload['subst'] ?? null]);
         if ($subst !== []) {
             $data['subst'] = [
-                'chSubstda' => DpsPayloadHelper::onlyDigits((string) ($subst['chSubstda'] ?? '')),
+                'chSubstda' => NfseNacionalAccessKey::normalize((string) ($subst['chSubstda'] ?? '')),
                 'cMotivo' => str_pad(DpsPayloadHelper::onlyDigits((string) ($subst['cMotivo'] ?? '')), 2, '0', STR_PAD_LEFT),
                 'xMotivo' => trim(preg_replace('/\s+/', ' ', (string) ($subst['xMotivo'] ?? '')) ?? ''),
             ];
@@ -129,8 +131,8 @@ final class DpsDTO
 
         $subst = DpsPayloadHelper::firstArray([$this->data['subst'] ?? null]);
         if ($subst !== []) {
-            if (strlen(DpsPayloadHelper::onlyDigits((string) ($subst['chSubstda'] ?? ''))) !== 50) {
-                $errors[] = 'subst.chSubstda deve conter 50 dígitos.';
+            if (! NfseNacionalAccessKey::matches((string) ($subst['chSubstda'] ?? ''), (string) ($this->context['dps_versao'] ?? '1.01'))) {
+                $errors[] = 'subst.chSubstda deve conter uma chave de acesso de 50 caracteres válida para o leiaute.';
             }
             if (! in_array((string) ($subst['cMotivo'] ?? ''), ['01', '02', '03', '04', '05', '99'], true)) {
                 $errors[] = 'subst.cMotivo deve ser 01, 02, 03, 04, 05 ou 99.';
