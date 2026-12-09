@@ -6,11 +6,21 @@ namespace Tests\Runtime;
 
 use NFePHP\Common\Certificate;
 use NFePHP\Common\Soap\SoapCurl;
+use NFePHP\Common\Soap\SoapInterface;
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Runtime\CurlSoapTransportFactory;
 use sabbajohn\FiscalCore\Runtime\RuntimeException;
+use sabbajohn\FiscalCore\Runtime\NFeEmissionClient;
+use sabbajohn\FiscalCore\Runtime\NFeEmissionPreparer;
+use sabbajohn\FiscalCore\Runtime\NFeOperationState;
+use sabbajohn\FiscalCore\Runtime\NFeRuntime;
+use sabbajohn\FiscalCore\Runtime\PfxMaterial;
+use sabbajohn\FiscalCore\Runtime\SecretValue;
+use sabbajohn\FiscalCore\Runtime\SoapTransportFactory;
+use Tests\Support\NFeEmissionFixture as F;
 
 require_once __DIR__.'/../Support/TestCertificateFile.php';
+require_once __DIR__.'/../Support/NFeEmissionFixture.php';
 
 final class VerifiedSoapTransportTest extends TestCase
 {
@@ -188,6 +198,63 @@ final class VerifiedSoapTransportTest extends TestCase
             self::assertLessThan(2.2, (hrtime(true) - $started) / 1e9);
             self::assertFileExists($directory.'/captured.json');
             self::assertSame('', $soap->responseBody);
+        }
+    }
+
+    public function test_real_tls_body_overflow_and_timeout_after_marker_remain_unknown_without_retry(): void
+    {
+        $file = \TestCertificateFile::create('Synthetic bounded emission', cnpj: '11222333000181');
+        $this->certificates[] = $file['path'];
+        $material = new PfxMaterial(new SecretValue(file_get_contents($file['path'])), new SecretValue($file['password']));
+        $at = new \DateTimeImmutable;
+        $prepared = (new NFeEmissionPreparer)->prepare(F::configuration(), $material, $at,
+            F::xml(), F::key(), '000000000000042', true);
+        foreach ([['body' => '<r>'.str_repeat('x', 1048576).'</r>'],
+            ['body' => '<r/>', 'delay_microseconds' => 2300000]] as $response) {
+            [$directory, $port] = $this->server(body: $response['body'], responseOptions: $response);
+            $calls = 0;
+            $guards = 0;
+            $operationDirectory = null;
+            $factory = new class implements SoapTransportFactory
+            {
+                public \Closure $create;
+
+                public function create(Certificate $certificate, string $temporaryDirectory): SoapInterface
+                {
+                    return ($this->create)($certificate, $temporaryDirectory);
+                }
+            };
+            $factory->create = function (Certificate $certificate, string $temporaryDirectory) use ($directory, $port, &$calls, &$guards, &$operationDirectory): SoapInterface {
+                $operationDirectory = $temporaryDirectory;
+                $transport = (new CurlSoapTransportFactory(1, $directory.'/ca.pem'))->create($certificate, $temporaryDirectory);
+                // Route only the endpoint to loopback; the real transport receives the signed request.
+                $route = $this->createMock(SoapInterface::class);
+                $route->expects(self::once())->method('send')->willReturnCallback(function (...$args) use ($transport, $port, &$calls, &$guards): string {
+                    self::assertSame(1, $guards);
+                    $calls++;
+                    $args[0] = 'https://localhost:'.$port;
+
+                    return $transport->send(...$args);
+                });
+
+                return $route;
+            };
+            $result = (new NFeEmissionClient(new NFeRuntime($factory)))->transmit(F::configuration(), $material, $at, $prepared,
+                static function (string $hash) use (&$guards, $prepared): void {
+                    self::assertSame($prepared->requestHash, $hash);
+                    $guards++;
+                });
+            self::assertSame(NFeOperationState::Unknown, $result->result->state);
+            self::assertSame('transport_outcome_unknown', $result->result->reason);
+            self::assertNull($result->responseXml());
+            self::assertNull($result->responseHash);
+            self::assertNull($result->responseBytes);
+            self::assertSame(1, $guards);
+            self::assertSame(1, $calls);
+            self::assertDirectoryDoesNotExist($operationDirectory);
+            $captured = json_decode(file_get_contents($directory.'/captured.json'), true, flags: JSON_THROW_ON_ERROR);
+            self::assertStringContainsString('<enviNFe ', $captured['body']);
+            self::assertStringContainsString(F::key(), $captured['body']);
         }
     }
 
