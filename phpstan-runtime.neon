@@ -1,0 +1,5 @@
+parameters:
+    level: 0
+    paths:
+        - src/Runtime
+    tmpDir: .phpstan-runtime.cache

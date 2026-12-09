@@ -1,0 +1,34 @@
+{
+  "captured_at": "2026-11-30T15:01:31.480033+00:00",
+  "source_url": "https://moc.sped.fazenda.pr.gov.br/NFe_NFCe/RegrasDeValida%C3%A7%C3%A3o.html",
+  "declared_update": "NT 2026.008 v1.01, publicada em30/10/2026",
+  "source_bytes": 1046113,
+  "source_sha256": "7a4e38e677e29d1caa7a3851c2a4ad34e89ba6ba1c786ddca2e1026e1fb8b3fc",
+  "section": "4.2. Tabela de Códigos de Rejeição",
+  "rows": 699,
+  "unique_codes": 694,
+  "duplicate_codes": [
+    "489",
+    "640",
+    "641",
+    "701",
+    "721"
+  ],
+  "codes_sha256": "1f6101b91d029d82836a8a7996620da4eab4a7e5d3c6e5656dbf56bf51bca36b",
+  "mapping_version": "moc-pr-2026-11-30",
+  "uncertain_or_existing_state_codes": [
+    "204",
+    "205",
+    "206",
+    "218",
+    "539",
+    "635",
+    "999"
+  ],
+  "current_table_302_303": "rejeicao, nao denegacao",
+  "denial_mapping": [
+    "110"
+  ],
+  "unmapped_codes": "unknown; no inferred ranges and no automatic retransmission",
+  "limitation": "Fonte de apoio oficial, nao homologacao ou prova de vigencia por UF. Parser interpreta XML fornecido, nao atesta transporte confiavel, assinatura SEFAZ ou autoridade tenant. A pagina declara revisao recente mas a tabela capturada nao inclui cStat de4digitos; novos codigos ficam unknown ate revisao explicita."
+}

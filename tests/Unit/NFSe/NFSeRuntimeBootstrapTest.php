@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\NFSe;
 
+require_once dirname(__DIR__, 2).'/Support/NFSeMunicipalContractFixture.php';
+
 use NFePHP\Common\Certificate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -14,9 +16,22 @@ use sabbajohn\FiscalCore\Support\ConfigManager;
 use sabbajohn\FiscalCore\Support\NFSeProviderResolver;
 use sabbajohn\FiscalCore\Support\NFSeRuntimeBootstrap;
 use sabbajohn\FiscalCore\Support\ProviderRegistry;
+use Tests\Support\NFSeMunicipalContractFixture;
 
 final class NFSeRuntimeBootstrapTest extends TestCase
 {
+    protected function tearDown(): void
+    {
+        NFSeMunicipalContractFixture::reset();
+        parent::tearDown();
+    }
+
+    protected function setUp(): void
+    {
+        NFSeMunicipalContractFixture::forTest($this->name());
+        parent::setUp();
+    }
+
     public function test_root_policy_accepts_different_establishments_from_same_cnpj_root(): void
     {
         $method = new \ReflectionMethod(NFSeRuntimeBootstrap::class, 'assertCertificateCompatibility');
