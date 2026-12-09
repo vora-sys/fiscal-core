@@ -129,6 +129,29 @@ final class NfseDpsPreparationTest extends TestCase
         (new NfseDpsPreparer)->preview(new NfseDpsConfiguration($layout, self::ISSUER, self::MUNICIPALITY), $fields);
     }
 
+    public function test_recipient_and_replacement_key_are_preserved_in_the_national_102_order(): void
+    {
+        $layout = NfseDpsLayout::open('nt009-restrita-20261208');
+        $config = new NfseDpsConfiguration($layout, self::ISSUER, self::MUNICIPALITY);
+        $chave = '355030822'.'AB222333000181'.str_repeat('1', 22).'AB9Z'.'5';
+        $fields = $this->fields(2, true);
+        $fields['indDest'] = '1';
+        $fields = array_slice($fields, 0, 9, true) + ['subst' => ['chSubstda' => $chave, 'cMotivo' => '99',
+            'xMotivo' => 'Substituição sintética para validar o perfil.']] + array_slice($fields, 9, null, true);
+        $fields = array_slice($fields, 0, 12, true) + ['dest' => ['CPF' => '12345678901', 'xNome' => 'Destinatario sintetico']]
+            + array_slice($fields, 12, null, true);
+        $preparer = new NfseDpsPreparer;
+        $xml = $preparer->preview($config, $fields);
+        self::assertStringContainsString('<chSubstda>'.$chave.'</chSubstda>', $xml);
+        self::assertStringContainsString('<indDest>1</indDest><dest><CPF>12345678901</CPF>', $xml);
+
+        $destinatario = $fields['dest'];
+        unset($fields['dest']);
+        $fields['dest'] = $destinatario;
+        $this->expectExceptionMessage('SEFIN XML schema validation failed.');
+        $preparer->preview($config, $fields);
+    }
+
     private function fields(int $environment, bool $nt009): array
     {
         return [

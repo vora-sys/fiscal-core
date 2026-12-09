@@ -40,6 +40,14 @@ Forneça os campos de `infDPS` na sequência do XSD selecionado. Os valores simp
 
 O [manifesto versionado](../resources/nfse/nacional/packages.json) registra o SHA-256 de cada XSD e o catálogo aplicável. Uma revisão posterior pode ser instalada em catálogo local provisionado pela aplicação, com hashes de todos os arquivos e referências relativas. O SDK exige a revisão explícita, mesmo quando dois pacotes declaram a mesma versão XML.
 
+## Consulta e eventos durante a transição
+
+O contrato 1.02 preserva a chave da NFS-e com 50 caracteres, incluindo as posições alfanuméricas definidas no XSD. O adaptador confere a versão do pedido, conserva a chave em `chNFSe` e no `Id` de `pedRegEvento` e valida o pedido 1.02 no pacote de eventos antes do transporte. Na DPS de substituição, `chSubstda` conserva o mesmo formato. A validação estrutural da prévia cobre `indDest` e `dest` como filhos de `infDPS`.
+
+`NfseEventXml::read()` projeta os campos de um XML `evento` sem reserializar os bytes. O número `nDFSe` permanece texto, os identificadores do pedido e do evento são confrontados com a chave e a sequência, e `emitRepres` é preservado quando informado na 1.02. A leitura 1.01 também admite o campo legado `nDFe` quando ele é o único número informado. A projeção inclui o SHA-256 e serve para reconciliação. A aplicação responsável pela transição de estado deve verificar a evidência, a origem e a autorização da operação.
+
+O manifesto lista `eventFiles` separadamente para conservar o hash de DPS/NFS-e já persistido. `eventSchemaHash` identifica o conjunto usado no XSD de eventos. Os esquemas vêm do portal oficial. A implementação da Unimake serviu como referência de interoperabilidade. [Documentação de produção e Anexo II](https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/documentacao-atual) · [Comparativo da Unimake](https://github.com/Unimake/DFe/commit/be2885f3fcb5138723fd1cf958f12794addd7c41)
+
 ## Proveniência e correção de compatibilidade
 
 | Artefato de origem | SHA-256 |

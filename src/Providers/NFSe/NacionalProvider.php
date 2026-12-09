@@ -13,6 +13,9 @@ use sabbajohn\FiscalCore\Contracts\NfseNacionalParametrizacaoInterface;
 use sabbajohn\FiscalCore\Contracts\NFSeOperationalIntrospectionInterface;
 use sabbajohn\FiscalCore\DTO\NFSe\Nacional\NacionalApiResult;
 use sabbajohn\FiscalCore\Exceptions\NfseNacionalPreflightException;
+use sabbajohn\FiscalCore\Runtime\NfseDpsLayout;
+use sabbajohn\FiscalCore\Runtime\NfseDpsXml;
+use sabbajohn\FiscalCore\Runtime\NfseEventXml;
 use sabbajohn\FiscalCore\Services\NFSe\NacionalCatalogService;
 use sabbajohn\FiscalCore\Services\NFSe\NacionalCncService;
 use sabbajohn\FiscalCore\Services\NFSe\NacionalDistribuicaoService;
@@ -27,6 +30,7 @@ use sabbajohn\FiscalCore\Support\Cache\FileCacheStore;
 use sabbajohn\FiscalCore\Support\CertificateManager;
 use sabbajohn\FiscalCore\Support\ConfigManager;
 use sabbajohn\FiscalCore\Support\NFSeCatalogRuntime;
+use sabbajohn\FiscalCore\Support\NfseNacionalAccessKey;
 use sabbajohn\FiscalCore\Support\NfseNacionalIbscbsClassificationRules;
 use sabbajohn\FiscalCore\Support\NFSeResultNormalizer;
 use sabbajohn\FiscalCore\Support\XmlUtils;
@@ -261,7 +265,7 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
 
     public function consultar(string $chave): NFSeConsultaResultInterface
     {
-        $chave = $this->normalizeNfseAccessKey($chave);
+        $chave = NfseNacionalAccessKey::normalize($chave);
         if ($chave === '') {
             throw new \InvalidArgumentException('Chave da NFSe é obrigatória');
         }
@@ -275,7 +279,7 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
 
     public function cancelar(string $chave, string $motivo, ?string $protocolo = null): bool
     {
-        $chave = $this->normalizeNfseAccessKey($chave);
+        $chave = NfseNacionalAccessKey::normalize($chave);
         if ($chave === '' || $motivo === '') {
             throw new \InvalidArgumentException('Chave e motivo são obrigatórios para cancelamento');
         }
@@ -283,6 +287,10 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
         $xml = $this->buildCancelamentoEventoNacionalXml($chave, $motivo, $protocolo);
         $xml = $this->assinarPedRegEventoSeNecessario($xml);
         $xml = $this->ensureUtf8XmlForTransmission($xml);
+        if (($this->config['evento_versao'] ?? '1.01') === '1.02') {
+            $revisao = $this->getAmbiente() === 'producao' ? 'nt009-producao-20261208' : 'nt009-restrita-20261208';
+            NfseDpsLayout::open($revisao)->validate(NfseDpsXml::load($xml));
+        }
         try {
             $response = $this->enviarOperacao('cancelar', $xml, ['id' => $chave]);
             $parsed = $this->processarResposta($response);
@@ -319,9 +327,9 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
 
     public function substituir(string $nfseOriginal, array $dadosSubstituicao): string
     {
-        $nfseOriginal = $this->onlyDigits($nfseOriginal);
-        if (strlen($nfseOriginal) !== 50) {
-            throw new \InvalidArgumentException('Chave da NFSe original deve conter 50 dígitos para substituição');
+        $nfseOriginal = NfseNacionalAccessKey::normalize($nfseOriginal);
+        if (! NfseNacionalAccessKey::matches($nfseOriginal, $this->resolveDpsVersion())) {
+            throw new \InvalidArgumentException('Chave da NFSe original é inválida para o leiaute de substituição.');
         }
 
         $remoteContextSnapshot = is_array($dadosSubstituicao['_nfse_nacional_remote_context'] ?? null)
@@ -538,7 +546,7 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
 
     public function baixarXml(string $chave): string
     {
-        $chave = $this->normalizeNfseAccessKey($chave);
+        $chave = NfseNacionalAccessKey::normalize($chave);
         if ($chave === '') {
             throw new \InvalidArgumentException('Chave é obrigatória');
         }
@@ -553,7 +561,7 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
 
     public function baixarDanfse(string $chave): NFSeImpressaoResultInterface
     {
-        $chave = $this->normalizeNfseAccessKey($chave);
+        $chave = NfseNacionalAccessKey::normalize($chave);
         if ($chave === '') {
             throw new \InvalidArgumentException('Chave é obrigatória');
         }
@@ -1048,6 +1056,7 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
             'codigo_municipio' => $this->getCodigoMunicipio(),
             'ambiente' => $this->getAmbiente(),
             'ver_aplic' => $this->config['ver_aplic'] ?? 'invoiceflow-1.0',
+            'dps_versao' => $this->resolveDpsVersion(),
         ];
     }
 
@@ -3095,6 +3104,8 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
         $mensagensRetorno = $xpath->query("//*[local-name()='MensagemRetorno']/*[local-name()='Mensagem']");
         $temMensagemRetorno = $mensagensRetorno && $mensagensRetorno->length > 0;
         $sucesso = $this->normalizeBool($status) || (! $temMensagemRetorno && $numeroNfse !== null);
+        $evento = $dom->documentElement?->localName === 'evento' && $dom->documentElement->namespaceURI === NfseDpsXml::NS
+            ? NfseEventXml::read($xmlResposta) : null;
 
         return [
             'sucesso' => $sucesso,
@@ -3114,7 +3125,7 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
                 'link_visualizacao' => $linkVisualizacao,
                 'cstat' => $this->getNodeValue($dom, ['cStat']),
                 'xmotivo' => $this->getNodeValue($dom, ['xMotivo']),
-            ],
+            ] + ($evento === null ? [] : ['evento_nfse' => $evento]),
         ];
     }
 
@@ -4129,14 +4140,13 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
 
     private function buildCancelamentoEventoNacionalXml(string $chave, string $motivo, ?string $protocolo): string
     {
-        $chave = $this->onlyDigits($chave);
-        if (strlen($chave) !== 50) {
-            throw new \InvalidArgumentException('Chave de acesso NFSe nacional deve conter 50 digitos para cancelamento.');
+        $versao = (string) ($this->config['evento_versao'] ?? '1.01');
+        if (! NfseNacionalAccessKey::matches($chave, $versao)) {
+            throw new \InvalidArgumentException('Chave de acesso NFSe nacional é inválida para o leiaute do evento.');
         }
 
         $authorDocument = $this->resolveEventoAutorDocument();
         $eventCode = '101101';
-        $versao = (string) ($this->config['evento_versao'] ?? '1.01');
         $ns = $this->getDpsNamespace();
 
         $dom = new \DOMDocument('1.0', 'UTF-8');
@@ -4454,18 +4464,6 @@ class NacionalProvider extends AbstractNFSeProvider implements NFSeNacionalCapab
     private function onlyDigits(string $value): string
     {
         return preg_replace('/\D/', '', $value) ?? '';
-    }
-
-    /**
-     * O atributo Id de infNFSe pode usar o prefixo técnico "NFS". A API
-     * nacional, porém, recebe exclusivamente os 50 dígitos da chave.
-     */
-    private function normalizeNfseAccessKey(string $value): string
-    {
-        $value = trim($value);
-        $digits = $this->onlyDigits($value);
-
-        return strlen($digits) === 50 ? $digits : $value;
     }
 
     private function getIntegrationNamespace(): string

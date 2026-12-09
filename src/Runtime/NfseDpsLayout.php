@@ -19,9 +19,11 @@ final class NfseDpsLayout
         public readonly int $environment,
         public readonly string $schemaHash,
         public readonly string $profileHash,
+        public readonly ?string $eventSchemaHash,
         public readonly bool $supportsSimplesNacionalRelease4,
         private readonly string $directory,
         private readonly ?array $operationIndicators,
+        private readonly array $files,
     ) {}
 
     /** Optional catalogues are provisioned by the application, never supplied by a fiscal payload. */
@@ -49,16 +51,19 @@ final class NfseDpsLayout
         $version = $profile['xmlVersion'] ?? null;
         $environment = $profile['environment'] ?? null;
         $files = $profile['files'] ?? null;
+        $eventFiles = $profile['eventFiles'] ?? [];
         $indicators = $profile['operationIndicators'] ?? null;
         if (! is_string($version) || ! preg_match('/\A[0-9]\.[0-9]{2}\z/', $version)
-            || ! in_array($environment, [1, 2], true) || ! is_array($files) || count($files) > 30
+            || ! in_array($environment, [1, 2], true) || ! is_array($files) || ! is_array($eventFiles)
+            || count($files) + count($eventFiles) > 30 || array_intersect_key($files, $eventFiles) !== []
             || ! isset($files['DPS_v'.$version.'.xsd'], $files['NFSe_v'.$version.'.xsd'])) {
             throw new RuntimeException('Invalid SEFIN schema manifest.');
         }
         self::assertOperationIndicators($indicators);
 
+        $allFiles = $files + $eventFiles;
         $camposSimples = [];
-        foreach ($files as $name => $hash) {
+        foreach ($allFiles as $name => $hash) {
             if (! is_string($name) || ! preg_match('/\A[a-zA-Z0-9_.-]+\.xsd\z/', $name)
                 || ! is_string($hash) || ! preg_match('/\A[0-9a-f]{64}\z/', $hash)) {
                 throw new RuntimeException('Invalid SEFIN schema manifest entry.');
@@ -68,13 +73,15 @@ final class NfseDpsLayout
             if (! is_string($xsd) || strlen($xsd) > 1000000 || ! hash_equals($hash, hash('sha256', $xsd))) {
                 throw new RuntimeException('SEFIN schema integrity verification failed.');
             }
-            $camposSimples += self::assertLocalDependencies($xsd, $hash, $files);
+            $camposSimples += self::assertLocalDependencies($xsd, $hash, isset($files[$name]) ? $files : $allFiles);
         }
         ksort($files, SORT_STRING);
         $schemaHash = hash('sha256', json_encode($files, JSON_THROW_ON_ERROR));
         $profileHash = hash('sha256', json_encode([$revision, $version, $environment, $schemaHash, $indicators], JSON_THROW_ON_ERROR));
+        ksort($allFiles, SORT_STRING);
+        $eventSchemaHash = $eventFiles === [] ? null : hash('sha256', json_encode($allFiles, JSON_THROW_ON_ERROR));
 
-        return new self($revision, $version, $environment, $schemaHash, $profileHash, count($camposSimples) === 5, $directory, $indicators);
+        return new self($revision, $version, $environment, $schemaHash, $profileHash, $eventSchemaHash, count($camposSimples) === 5, $directory, $indicators, $allFiles);
     }
 
     private static function assertOperationIndicators(mixed $indicators): void
@@ -154,13 +161,17 @@ final class NfseDpsLayout
     {
         $root = $document->documentElement;
         if ($document->doctype !== null || ! $root instanceof DOMElement || $root->namespaceURI !== NfseDpsXml::NS
-            || ! in_array($root->localName, ['DPS', 'NFSe'], true) || $root->getAttribute('versao') !== $this->xmlVersion) {
+            || ! in_array($root->localName, ['DPS', 'NFSe', 'evento', 'pedRegEvento'], true) || $root->getAttribute('versao') !== $this->xmlVersion) {
             throw new RuntimeException('XML root or version does not match the SEFIN schema.');
+        }
+        $file = $root->localName.'_v'.$this->xmlVersion.'.xsd';
+        if (! isset($this->files[$file])) {
+            throw new RuntimeException('Requested SEFIN document schema is not installed.');
         }
         $previous = libxml_use_internal_errors(true);
         try {
             libxml_clear_errors();
-            if (! $document->schemaValidate($this->directory.'/'.$root->localName.'_v'.$this->xmlVersion.'.xsd')) {
+            if (! $document->schemaValidate($this->directory.'/'.$file)) {
                 $error = libxml_get_last_error();
                 throw new RuntimeException('SEFIN XML schema validation failed.', $error === false ? 0 : $error->code);
             }
