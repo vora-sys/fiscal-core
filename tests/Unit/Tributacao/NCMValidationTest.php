@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Tributacao;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Facade\TributacaoFacade;
 
@@ -53,8 +55,13 @@ class NCMValidationTest extends TestCase
     }
 
     /** @test */
+    #[Test]
+    #[Group('external')]
     public function deve_consultar_dados_ncm_valido(): void
     {
+        if (getenv('ENABLE_EXTERNAL_TESTS') !== 'true') {
+            $this->markTestSkipped('Consulta externa requer ENABLE_EXTERNAL_TESTS=true.');
+        }
         $resultado = $this->tributacao->consultarNCM('84715010');
 
         if ($resultado->isSuccess()) {

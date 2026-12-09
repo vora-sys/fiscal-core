@@ -24,9 +24,9 @@ class UtilsFacade
 
     private ResponseHandler $responseHandler;
 
-    public function __construct()
+    public function __construct(?BrasilAPIAdapter $brasilApi = null)
     {
-        $this->brasilApi = new BrasilAPIAdapter;
+        $this->brasilApi = $brasilApi ?? new BrasilAPIAdapter;
         $this->responseHandler = new ResponseHandler;
     }
 
@@ -42,13 +42,22 @@ class UtilsFacade
                 throw new \Exception('CEP não encontrado');
             }
 
+            $ibge = $resultado['city_ibge'] ?? $resultado['ibge'] ?? '';
+            if (is_array($ibge)) {
+                $ibge = $ibge['city'] ?? '';
+            }
+            if ((! is_string($ibge) && ! is_int($ibge))
+                || ((string) $ibge !== '' && preg_match('/^[0-9]{7}$/D', (string) $ibge) !== 1)) {
+                throw new \UnexpectedValueException('Codigo IBGE municipal invalido na resposta de CEP.');
+            }
+
             return [
                 'cep' => $resultado['cep'] ?? $cep,
                 'logradouro' => $resultado['street'] ?? $resultado['logradouro'] ?? '',
-                'bairro' => $resultado['district'] ?? $resultado['bairro'] ?? '',
+                'bairro' => $resultado['neighborhood'] ?? $resultado['district'] ?? $resultado['bairro'] ?? '',
                 'localidade' => $resultado['city'] ?? $resultado['localidade'] ?? '',
                 'uf' => $resultado['state'] ?? $resultado['uf'] ?? '',
-                'ibge' => $resultado['city_ibge'] ?? $resultado['ibge'] ?? '',
+                'ibge' => (string) $ibge,
                 'ddd' => $resultado['ddd'] ?? '',
             ];
         });
