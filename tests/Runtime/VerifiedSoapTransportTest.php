@@ -93,7 +93,7 @@ final class VerifiedSoapTransportTest extends TestCase
         $address = trim((string) fgets($pipes[1]));
         self::assertMatchesRegularExpression('/^127\.0\.0\.1:[0-9]+$/', $address);
 
-        return [$directory, substr($address, strrpos($address, ':') + 1)];
+        return [$directory, substr($address, strrpos($address, ':') + 1), $pipes[1]];
     }
 
     public function test_real_tls_accepts_explicit_trust_and_preserves_soap_body_and_response_bytes(): void
@@ -309,13 +309,15 @@ final class VerifiedSoapTransportTest extends TestCase
 
     public function test_real_tls_rejects_wrong_hostname_even_with_trusted_chain(): void
     {
-        [$directory, $port] = $this->server();
+        [$directory, $port, $serverOutput] = $this->server();
         $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
         try {
             $soap->send('https://127.0.0.1:'.$port, request: '<request/>');
             self::fail('Wrong hostname accepted.');
         } catch (RuntimeException $e) {
             self::assertSame('SOAP HTTPS exchange failed.', $e->getMessage());
+            self::assertSame('', stream_get_contents($serverOutput));
+            self::assertTrue(feof($serverOutput));
             self::assertFileDoesNotExist($directory.'/captured.json');
         }
     }

@@ -23,8 +23,14 @@ if ($connection !== false) {
     stream_set_timeout($connection, 4);
     if (@stream_socket_enable_crypto($connection, true, STREAM_CRYPTO_METHOD_TLS_SERVER)) {
         $head = '';
-        while (($line = fgets($connection)) !== false && $line !== "\r\n") {
+        while (($line = @fgets($connection)) !== false && $line !== "\r\n") {
             $head .= $line;
+        }
+        // A TLS session can close before the client sends any HTTP bytes.
+        if ($head === '' && $line === false) {
+            fclose($connection);
+            fclose($server);
+            exit(0);
         }
         preg_match('/Content-Length:\s*(\d+)/i', $head, $length);
         $body = '';
