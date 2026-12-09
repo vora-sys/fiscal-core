@@ -6,11 +6,21 @@ namespace Tests\Runtime;
 
 use NFePHP\Common\Certificate;
 use NFePHP\Common\Soap\SoapCurl;
+use NFePHP\Common\Soap\SoapInterface;
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Runtime\CurlSoapTransportFactory;
+use sabbajohn\FiscalCore\Runtime\NFeEmissionClient;
+use sabbajohn\FiscalCore\Runtime\NFeEmissionPreparer;
+use sabbajohn\FiscalCore\Runtime\NFeOperationState;
+use sabbajohn\FiscalCore\Runtime\NFeRuntime;
+use sabbajohn\FiscalCore\Runtime\PfxMaterial;
 use sabbajohn\FiscalCore\Runtime\RuntimeException;
+use sabbajohn\FiscalCore\Runtime\SecretValue;
+use sabbajohn\FiscalCore\Runtime\SoapTransportFactory;
+use Tests\Support\NFeEmissionFixture as F;
 
 require_once __DIR__.'/../Support/TestCertificateFile.php';
+require_once __DIR__.'/../Support/NFeEmissionFixture.php';
 
 final class VerifiedSoapTransportTest extends TestCase
 {
@@ -51,7 +61,7 @@ final class VerifiedSoapTransportTest extends TestCase
         return Certificate::readPfx(file_get_contents($f['path']), $f['password']);
     }
 
-    private function server(int $status = 200, string $body = "\n<response>synthetic</response>\n", ?Certificate $client = null): array
+    private function server(int $status = 200, string $body = "\n<response>synthetic</response>\n", ?Certificate $client = null, array $responseOptions = []): array
     {
         $directory = sys_get_temp_dir().'/fiscal-tls-'.bin2hex(random_bytes(12));
         mkdir($directory, 0700);
@@ -75,7 +85,7 @@ final class VerifiedSoapTransportTest extends TestCase
         file_put_contents($directory.'/server.pem', $pem);
         file_put_contents($directory.'/server.key', $keyPem);
         chmod($directory.'/server.key', 0600);
-        file_put_contents($directory.'/response.json', json_encode(compact('status', 'body'), JSON_THROW_ON_ERROR));
+        file_put_contents($directory.'/response.json', json_encode(compact('status', 'body') + $responseOptions, JSON_THROW_ON_ERROR));
         $process = proc_open([PHP_BINARY, __DIR__.'/../Support/tls-soap-server.php', $directory], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         self::assertIsResource($process);
         $this->processes[] = [$process, $pipes];
@@ -88,11 +98,12 @@ final class VerifiedSoapTransportTest extends TestCase
 
     public function test_real_tls_accepts_explicit_trust_and_preserves_soap_body_and_response_bytes(): void
     {
-        foreach ([SOAP_1_1, SOAP_1_2] as $version) {
+        foreach ([[SOAP_1_1, 'urn:synthetic'], [SOAP_1_2, 'urn:synthetic'],
+            [SOAP_1_1, '"urn:synthetic"'], [SOAP_1_2, '"urn:synthetic"']] as [$version, $action]) {
             [$directory, $port] = $this->server();
             $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
             $payload = '<signed id="synthetic"> exact bytes </signed>';
-            self::assertSame("\n<response>synthetic</response>\n", $soap->send('https://localhost:'.$port, action: 'urn:synthetic', soapver: $version, request: $payload));
+            self::assertSame("\n<response>synthetic</response>\n", $soap->send('https://localhost:'.$port, action: $action, soapver: $version, request: $payload));
             $captured = json_decode(file_get_contents($directory.'/captured.json'), true, flags: JSON_THROW_ON_ERROR);
             self::assertStringContainsString($payload, $captured['body']);
             self::assertSame($soap->requestBody, $captured['body']);
@@ -103,6 +114,168 @@ final class VerifiedSoapTransportTest extends TestCase
             self::assertTrue(count(array_filter($keys, static fn ($path) => str_contains(file_get_contents($path), 'ENCRYPTED PRIVATE KEY'))) > 0);
             unset($soap);
             self::assertSame([], glob($directory.'/client/certs/*.pem'));
+        }
+    }
+
+    public function test_body_at_one_mib_is_preserved_exactly_for_fixed_chunked_and_close_delimited_responses(): void
+    {
+        $body = '<r>'.str_repeat('x', 1048576 - 7).'</r>';
+        foreach ([[], ['chunked' => true], ['without_length' => true]] as $options) {
+            [$directory, $port] = $this->server(body: $body, responseOptions: $options);
+            $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+            self::assertSame($body, $soap->send('https://localhost:'.$port, request: '<request/>'));
+            self::assertSame($body, $soap->responseBody);
+        }
+    }
+
+    public function test_oversized_bodies_abort_and_never_expose_a_successful_or_partial_response(): void
+    {
+        $body = '<r>'.str_repeat('x', 1048576 - 6).'</r>';
+        foreach ([[], ['chunked' => true], ['without_length' => true]] as $options) {
+            [$directory, $port] = $this->server(body: $body, responseOptions: $options);
+            $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+            try {
+                $soap->send('https://localhost:'.$port, request: '<request/>');
+                self::fail('Oversized HTTP body accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('SOAP HTTPS exchange failed.', $error->getMessage());
+                self::assertSame('', $soap->responseBody);
+                self::assertSame('', $soap->responseHead);
+                self::assertFileExists($directory.'/captured.json');
+            }
+        }
+    }
+
+    public function test_header_boundary_is_inclusive_and_preserves_exact_bytes(): void
+    {
+        $body = '<r/>';
+        $base = "HTTP/1.1 200 Test\r\nConnection: close\r\nContent-Type: text/xml\r\nContent-Length: 4\r\n\r\n";
+        $pad = 'X-Pad: '.str_repeat('x', 65536 - strlen($base) - 9)."\r\n";
+        [$directory, $port] = $this->server(body: $body, responseOptions: ['extra_headers' => $pad]);
+        $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+        self::assertSame($body, $soap->send('https://localhost:'.$port, request: '<request/>'));
+        self::assertSame(65536, strlen($soap->responseHead));
+        self::assertStringContainsString($pad, $soap->responseHead);
+    }
+
+    public function test_header_budget_includes_interim_responses_and_chunked_trailers(): void
+    {
+        $pad = 'X-Pad: '.str_repeat('x', 40000)."\r\n";
+        foreach ([['extra_headers' => $pad.$pad],
+            ['interim' => "HTTP/1.1 100 Continue\r\n".$pad."\r\n", 'extra_headers' => $pad],
+            ['extra_headers' => $pad, 'chunked' => true, 'trailers' => $pad]] as $options) {
+            [$directory, $port] = $this->server(responseOptions: $options);
+            $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+            try {
+                $soap->send('https://localhost:'.$port, request: '<request/>');
+                self::fail('Oversized HTTP headers accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('SOAP HTTPS exchange failed.', $error->getMessage());
+                self::assertSame('', $soap->responseBody);
+                self::assertSame('', $soap->responseHead);
+            }
+        }
+    }
+
+    public function test_wsdl_has_the_same_body_limit(): void
+    {
+        [$directory, $port] = $this->server(body: '<definitions>'.str_repeat('x', 1048576).'</definitions>');
+        $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('SOAP HTTPS exchange failed.');
+        $soap->checkWsdlActive('https://localhost:'.$port);
+    }
+
+    public function test_total_timeout_does_not_add_twenty_seconds_after_connecting(): void
+    {
+        [$directory, $port] = $this->server(responseOptions: ['delay_microseconds' => 2300000]);
+        $soap = (new CurlSoapTransportFactory(1, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+        $started = hrtime(true);
+        try {
+            $soap->send('https://localhost:'.$port, request: '<request/>');
+            self::fail('Response after total timeout accepted.');
+        } catch (RuntimeException $error) {
+            self::assertSame('SOAP HTTPS exchange failed.', $error->getMessage());
+            self::assertLessThan(2.2, (hrtime(true) - $started) / 1e9);
+            self::assertFileExists($directory.'/captured.json');
+            self::assertSame('', $soap->responseBody);
+        }
+    }
+
+    public function test_real_tls_body_overflow_and_timeout_after_marker_remain_unknown_without_retry(): void
+    {
+        $file = \TestCertificateFile::create('Synthetic bounded emission', cnpj: '11222333000181');
+        $this->certificates[] = $file['path'];
+        $material = new PfxMaterial(new SecretValue(file_get_contents($file['path'])), new SecretValue($file['password']));
+        $at = new \DateTimeImmutable;
+        $prepared = (new NFeEmissionPreparer)->prepare(F::configuration(), $material, $at,
+            F::xml(), F::key(), '000000000000042', true);
+        $authorized = '<retEnviNFe xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00"><tpAmb>2</tpAmb>'
+            .'<verAplic>SP_TEST</verAplic><cStat>104</cStat><xMotivo>Fixture sintetica</xMotivo><cUF>35</cUF><dhRecbto>2026-11-30T10:00:00-03:00</dhRecbto>'
+            .'<protNFe versao="4.00"><infProt><tpAmb>2</tpAmb><verAplic>SP_TEST</verAplic>'
+            .'<chNFe>'.$prepared->expected->accessKey.'</chNFe><dhRecbto>2026-11-30T10:00:00-03:00</dhRecbto><nProt>135260000000001</nProt>'
+            .'<digVal>'.$prepared->expected->digestValue.'</digVal><cStat>100</cStat><xMotivo>Fixture sintetica</xMotivo></infProt></protNFe></retEnviNFe>';
+        foreach ([['body' => '<r>'.str_repeat('x', 1048576).'</r>'],
+            ['body' => '<r/>', 'delay_microseconds' => 2300000], ['body' => $authorized]] as $response) {
+            [$directory, $port] = $this->server(body: $response['body'], responseOptions: $response);
+            $calls = 0;
+            $guards = 0;
+            $operationDirectory = null;
+            $transportFailure = null;
+            $factory = new class implements SoapTransportFactory
+            {
+                public \Closure $create;
+
+                public function create(Certificate $certificate, string $temporaryDirectory): SoapInterface
+                {
+                    return ($this->create)($certificate, $temporaryDirectory);
+                }
+            };
+            $factory->create = function (Certificate $certificate, string $temporaryDirectory) use ($directory, $port, &$calls, &$guards, &$operationDirectory, &$transportFailure): SoapInterface {
+                $operationDirectory = $temporaryDirectory;
+                $transport = (new CurlSoapTransportFactory(1, $directory.'/ca.pem'))->create($certificate, $temporaryDirectory);
+                // Route only the endpoint to loopback; the real transport receives the signed request.
+                $route = $this->createMock(SoapInterface::class);
+                $route->expects(self::once())->method('send')->willReturnCallback(function (...$args) use ($transport, $port, &$calls, &$guards, &$transportFailure): string {
+                    self::assertSame(1, $guards);
+                    $calls++;
+                    $args[0] = 'https://localhost:'.$port;
+
+                    try {
+                        return $transport->send(...$args);
+                    } catch (\Throwable $error) {
+                        $transportFailure = $error;
+                        throw $error;
+                    }
+                });
+
+                return $route;
+            };
+            $result = (new NFeEmissionClient(new NFeRuntime($factory)))->transmit(F::configuration(), $material, $at, $prepared,
+                static function (string $hash) use (&$guards, $prepared): void {
+                    self::assertSame($prepared->requestHash, $hash);
+                    $guards++;
+                });
+            if ($response['body'] === $authorized) {
+                self::assertSame(NFeOperationState::Authorized, $result->result->state);
+                self::assertSame($authorized, $result->responseXml());
+                self::assertSame(hash('sha256', $authorized), $result->responseHash);
+                self::assertSame(strlen($authorized), $result->responseBytes);
+                self::assertNull($transportFailure);
+            } else {
+                self::assertSame(NFeOperationState::Unknown, $result->result->state);
+                self::assertSame('transport_outcome_unknown', $result->result->reason);
+                self::assertNull($result->responseXml());
+                self::assertNull($result->responseHash);
+                self::assertNull($result->responseBytes);
+            }
+            self::assertSame(1, $guards);
+            self::assertSame(1, $calls);
+            self::assertDirectoryDoesNotExist($operationDirectory);
+            self::assertFileExists($directory.'/captured.json', $transportFailure === null ? 'Transport did not fail.' : get_class($transportFailure).': '.$transportFailure->getMessage());
+            $captured = json_decode(file_get_contents($directory.'/captured.json'), true, flags: JSON_THROW_ON_ERROR);
+            self::assertStringContainsString('<enviNFe ', $captured['body']);
+            self::assertStringContainsString(F::key(), $captured['body']);
         }
     }
 
@@ -203,6 +376,23 @@ final class VerifiedSoapTransportTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage('Invalid SOAP trust bundle.');
         $factory->create($this->certificate(), $directory.'/client');
+    }
+
+    public function test_action_wrapper_cannot_hide_header_injection_or_nested_quotes(): void
+    {
+        $directory = sys_get_temp_dir().'/fiscal-tls-'.bin2hex(random_bytes(12));
+        mkdir($directory, 0700);
+        $this->directories[] = $directory;
+        $soap = (new CurlSoapTransportFactory(1))->create($this->certificate(), $directory.'/client');
+        foreach (["\"urn:ok\r\nX-Injected: yes\"", '"urn:bad\\value"', '""urn:bad""', '"urn:bad', 'urn:bad"'] as $action) {
+            try {
+                $soap->send('https://localhost:1', action: $action, request: '<request/>');
+                self::fail('Invalid action accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('Invalid SOAP request metadata.', $error->getMessage());
+                self::assertDirectoryDoesNotExist($directory.'/client/certs');
+            }
+        }
     }
 
     public function test_insecure_policy_and_plain_http_are_rejected_before_io(): void

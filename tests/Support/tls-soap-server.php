@@ -37,9 +37,30 @@ if ($connection !== false) {
         file_put_contents($directory.'/captured.json', json_encode(['head' => $head, 'body' => $body,
             'client_fingerprint' => $peer === null ? null : openssl_x509_fingerprint($peer, 'sha256')], JSON_THROW_ON_ERROR));
         $response = json_decode(file_get_contents($directory.'/response.json'), true, flags: JSON_THROW_ON_ERROR);
-        @fwrite($connection, 'HTTP/1.1 '.$response['status']." Test\r\nConnection: close\r\nContent-Type: text/xml\r\n"
+        if (($response['delay_microseconds'] ?? 0) > 0) {
+            usleep($response['delay_microseconds']);
+        }
+        $raw = ($response['interim'] ?? '').'HTTP/1.1 '.$response['status']." Test\r\nConnection: close\r\nContent-Type: text/xml\r\n"
             .($response['status'] === 302 ? "Location: https://localhost:1/forbidden\r\n" : '')
-            .'Content-Length: '.strlen($response['body'])."\r\n\r\n".$response['body']);
+            .($response['extra_headers'] ?? '');
+        if ($response['chunked'] ?? false) {
+            $raw .= "Transfer-Encoding: chunked\r\n\r\n";
+            foreach (str_split($response['body'], 4096) as $chunk) {
+                $raw .= dechex(strlen($chunk))."\r\n".$chunk."\r\n";
+            }
+            $raw .= "0\r\n".($response['trailers'] ?? '')."\r\n";
+        } else {
+            $raw .= ($response['without_length'] ?? false) ? '' : 'Content-Length: '.strlen($response['body'])."\r\n";
+            $raw .= "\r\n".$response['body'];
+        }
+        // Short writes are possible even on loopback; the client may intentionally abort.
+        while ($raw !== '') {
+            $written = @fwrite($connection, substr($raw, 0, 16384));
+            if ($written === false || $written === 0) {
+                break;
+            }
+            $raw = substr($raw, $written);
+        }
     }
     fclose($connection);
 }
