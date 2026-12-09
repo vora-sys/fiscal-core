@@ -33,9 +33,13 @@ final class NfseDpsPreparationTest extends TestCase
         try {
             $material = new PfxMaterial(new SecretValue(file_get_contents($certificate['path'])), new SecretValue($certificate['password']));
             $preparer = new NfseDpsPreparer;
-            foreach ([$restricted, $production, $restricted] as $layout) {
+            $production102 = NfseDpsLayout::open('nt009-producao-20261208');
+            $restricted102 = NfseDpsLayout::open('nt009-restrita-20261208');
+            self::assertSame($production102->schemaHash, $restricted102->schemaHash);
+            self::assertNotSame($production102->profileHash, $restricted102->profileHash);
+            foreach ([$restricted, $production, $production102, $restricted102, $restricted] as $layout) {
                 $config = new NfseDpsConfiguration($layout, self::ISSUER, self::MUNICIPALITY);
-                $fields = $this->fields($layout->environment);
+                $fields = $this->fields($layout->environment, $layout->revision !== 'nt004-20260209');
                 $preview = $preparer->preview($config, $fields);
                 self::assertStringContainsString('<xDescServ>Serviço &amp; revisão</xDescServ>', $preview);
                 self::assertStringContainsString('<vServ>123.40</vServ>', $preview);
@@ -72,11 +76,11 @@ final class NfseDpsPreparationTest extends TestCase
         $layout = NfseDpsLayout::open('nt009-restrita-20261124');
         $preparer = new NfseDpsPreparer;
         $config = new NfseDpsConfiguration($layout, self::ISSUER, self::MUNICIPALITY);
-        $missingFields = $this->fields(2);
+        $missingFields = $this->fields(2, true);
         unset($missingFields['finNFSe'], $missingFields['indDest']);
-        $differentTaxpayer = $this->fields(2);
+        $differentTaxpayer = $this->fields(2, true);
         $differentTaxpayer['prest']['CNPJ'] = '12345678000100';
-        foreach ([$missingFields, $differentTaxpayer, $this->fields(1)] as $invalid) {
+        foreach ([$missingFields, $differentTaxpayer, $this->fields(1, false)] as $invalid) {
             try {
                 $preparer->preview($config, $invalid);
                 self::fail('Accepted an invalid layout, issuer or environment.');
@@ -84,7 +88,7 @@ final class NfseDpsPreparationTest extends TestCase
                 self::assertStringNotContainsString(self::ISSUER, $error->getMessage());
             }
         }
-        $alpha = $this->fields(2);
+        $alpha = $this->fields(2, true);
         $alpha['prest']['CNPJ'] = 'AB123456000181';
         $alphaConfig = new NfseDpsConfiguration($layout, 'AB123456000181', self::MUNICIPALITY);
         self::assertStringContainsString('DPS35503082AB12345600018100003000000000000004', $preparer->preview($alphaConfig, $alpha));
@@ -109,21 +113,31 @@ final class NfseDpsPreparationTest extends TestCase
         self::assertFalse($layout->acceptsOperationIndicator('2026-12-08', '010104'));
         self::assertNull(NfseDpsLayout::open('nt004-20260209')->operationIndicatorVersion('2026-12-08'));
 
-        $fields = $this->fields(2);
+        $fields = $this->fields(2, true);
         $fields['IBSCBS'] = ['cIndOp' => '010104'];
         $this->expectExceptionMessage('DPS cIndOp is unavailable in the selected NFS-e catalogue for this competence.');
         (new NfseDpsPreparer)->preview(new NfseDpsConfiguration($layout, self::ISSUER, self::MUNICIPALITY), $fields);
     }
 
-    private function fields(int $environment): array
+    public function test_release_four_is_not_part_of_the_published_package(): void
+    {
+        $layout = NfseDpsLayout::open('nt009-producao-20261208');
+        self::assertFalse($layout->supportsSimplesNacionalRelease4);
+        $fields = $this->fields(1, true);
+        $fields['prest']['regTrib']['opSimpNac'] = '4';
+        $this->expectExceptionMessage('SEFIN XML schema validation failed.');
+        (new NfseDpsPreparer)->preview(new NfseDpsConfiguration($layout, self::ISSUER, self::MUNICIPALITY), $fields);
+    }
+
+    private function fields(int $environment, bool $nt009): array
     {
         return [
             'tpAmb' => (string) $environment, 'dhEmi' => '2026-12-08T10:15:00-03:00', 'verAplic' => 'vora-test',
             'serie' => '00003', 'nDPS' => '4', 'dCompet' => '2026-12-08', 'tpEmit' => '1',
-            ...($environment === 2 ? ['finNFSe' => '0'] : []),
+            ...($nt009 ? ['finNFSe' => '0'] : []),
             'cLocEmi' => self::MUNICIPALITY,
             'prest' => ['CNPJ' => self::ISSUER, 'regTrib' => ['opSimpNac' => '1', 'regEspTrib' => '0']],
-            ...($environment === 2 ? ['indDest' => '0'] : []),
+            ...($nt009 ? ['indDest' => '0'] : []),
             'serv' => ['locPrest' => ['cLocPrestacao' => self::MUNICIPALITY], 'cServ' => ['cTribNac' => '010101', 'xDescServ' => 'Serviço & revisão']],
             'valores' => ['vServPrest' => ['vServ' => '123.40'], 'trib' => ['tribMun' => ['tribISSQN' => '1', 'tpRetISSQN' => '1'], 'totTrib' => ['indTotTrib' => '0']]],
         ];

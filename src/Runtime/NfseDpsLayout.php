@@ -19,6 +19,7 @@ final class NfseDpsLayout
         public readonly int $environment,
         public readonly string $schemaHash,
         public readonly string $profileHash,
+        public readonly bool $supportsSimplesNacionalRelease4,
         private readonly string $directory,
         private readonly ?array $operationIndicators,
     ) {}
@@ -31,13 +32,20 @@ final class NfseDpsLayout
         }
 
         $catalogue = realpath($catalogueDirectory ?? dirname(__DIR__, 2).'/resources/nfse/nacional');
-        $directory = $catalogue === false ? false : realpath($catalogue.'/'.$revision);
-        if ($directory === false || dirname($directory) !== $catalogue || ! is_dir($directory)) {
+        if ($catalogue === false) {
             throw new RuntimeException('Requested SEFIN schema revision is not installed.');
         }
         $contents = @file_get_contents($catalogue.'/packages.json', length: 65536);
         $profiles = is_string($contents) ? json_decode($contents, true) : null;
         $profile = $profiles[$revision] ?? null;
+        if (! is_array($profile)) {
+            throw new RuntimeException('Requested SEFIN schema revision is not installed.');
+        }
+        $package = $profile['directory'] ?? $revision;
+        $directory = is_string($package) && preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $package) ? realpath($catalogue.'/'.$package) : false;
+        if ($directory === false || dirname($directory) !== $catalogue || ! is_dir($directory)) {
+            throw new RuntimeException('Requested SEFIN schema revision is not installed.');
+        }
         $version = $profile['xmlVersion'] ?? null;
         $environment = $profile['environment'] ?? null;
         $files = $profile['files'] ?? null;
@@ -49,6 +57,7 @@ final class NfseDpsLayout
         }
         self::assertOperationIndicators($indicators);
 
+        $camposSimples = [];
         foreach ($files as $name => $hash) {
             if (! is_string($name) || ! preg_match('/\A[a-zA-Z0-9_.-]+\.xsd\z/', $name)
                 || ! is_string($hash) || ! preg_match('/\A[0-9a-f]{64}\z/', $hash)) {
@@ -59,13 +68,13 @@ final class NfseDpsLayout
             if (! is_string($xsd) || strlen($xsd) > 1000000 || ! hash_equals($hash, hash('sha256', $xsd))) {
                 throw new RuntimeException('SEFIN schema integrity verification failed.');
             }
-            self::assertLocalDependencies($xsd, $hash, $files);
+            $camposSimples += self::assertLocalDependencies($xsd, $hash, $files);
         }
         ksort($files, SORT_STRING);
         $schemaHash = hash('sha256', json_encode($files, JSON_THROW_ON_ERROR));
         $profileHash = hash('sha256', json_encode([$revision, $version, $environment, $schemaHash, $indicators], JSON_THROW_ON_ERROR));
 
-        return new self($revision, $version, $environment, $schemaHash, $profileHash, $directory, $indicators);
+        return new self($revision, $version, $environment, $schemaHash, $profileHash, count($camposSimples) === 5, $directory, $indicators);
     }
 
     private static function assertOperationIndicators(mixed $indicators): void
@@ -87,7 +96,7 @@ final class NfseDpsLayout
     }
 
     /** @param array<string,string> $files */
-    private static function assertLocalDependencies(string $xsd, string $hash, array $files): void
+    private static function assertLocalDependencies(string $xsd, string $hash, array $files): array
     {
         if (! preg_match('//u', $xsd) || str_contains($xsd, "\0")
             || ($hash !== self::OFFICIAL_DSIG_WITH_DTD && preg_match('/<!DOCTYPE|<!ENTITY/i', $xsd))) {
@@ -110,6 +119,18 @@ final class NfseDpsLayout
             if ($xpath->query('//@xml:base')->length !== 0) {
                 throw new RuntimeException('Invalid SEFIN schema source.');
             }
+            $xpath->registerNamespace('xs', 'http://www.w3.org/2001/XMLSchema');
+            $fields = [];
+            foreach (['regApIBSCBSSN', 'cAtvSN', 'vReceitaBrutaSN', 'gTribSN'] as $field) {
+                if ($xpath->query('//xs:element[@name="'.$field.'"]')->length > 0) {
+                    $fields[$field] = true;
+                }
+            }
+            if ($xpath->query('//xs:simpleType[@name="TSOpSimpNac"]/xs:restriction/xs:enumeration[@value="4"]')->length > 0) {
+                $fields['optantePendente'] = true;
+            }
+
+            return $fields;
         } finally {
             libxml_clear_errors();
             libxml_use_internal_errors($previous);
