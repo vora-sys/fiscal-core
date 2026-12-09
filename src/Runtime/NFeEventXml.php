@@ -18,7 +18,19 @@ final class NFeEventXml
 
     public static function load(#[\SensitiveParameter] string $xml, string $rootName, int $maximum, bool $soap = false, string $service = 'NFeRecepcaoEvento4'): DOMDocument
     {
-        if (! in_array($service, ['NFeRecepcaoEvento4', 'NFeConsultaProtocolo4'], true)) {
+        return self::parse($xml, $rootName, $maximum, $soap, $service, false);
+    }
+
+    /** A verified response subtree may use prefixes. Request readers keep their original policy. */
+    public static function loadProcessedEvent(#[\SensitiveParameter] string $xml, int $maximum): DOMDocument
+    {
+        return self::parse($xml, 'procEventoNFe', $maximum, false, 'NFeRecepcaoEvento4', true);
+    }
+
+    private static function parse(#[\SensitiveParameter] string $xml, string $rootName, int $maximum, bool $soap, string $service, bool $responsePrefixes): DOMDocument
+    {
+        if (! in_array($service, ['NFeRecepcaoEvento4', 'NFeConsultaProtocolo4', 'NFeInutilizacao4'], true)
+            || ($service === 'NFeInutilizacao4' && $rootName !== 'retInutNFe')) {
             throw new RuntimeException('Invalid event SOAP service.');
         }
         if ($xml === '' || strlen($xml) > $maximum || ! preg_match('//u', $xml)
@@ -50,7 +62,7 @@ final class NFeEventXml
             if ($root->namespaceURI !== NFeDocumentXml::NS || $root->localName !== $rootName) {
                 throw new RuntimeException('Invalid event XML root.');
             }
-            if (! $soap) {
+            if (! $soap && ! $responsePrefixes) {
                 $prefixes = (new DOMXPath($dom))->query('//namespace::*[name() != "" and name() != "xml"]');
                 if ($prefixes === false || $prefixes->length !== 0) {
                     throw new RuntimeException('Event namespace prefixes are not permitted.');
@@ -67,7 +79,7 @@ final class NFeEventXml
     public static function schemaPath(string $schema, string $root): string
     {
         if (! preg_match('/^PL_[0-9]+_V[0-9]+(?:\.[0-9]+)*$/D', $schema)
-            || ! in_array($root, ['eventoCancNFe', 'envEventoCancNFe', 'retEnvEventoCancNFe', 'retConsSitNFe', 'CCe', 'envCCe', 'retEnvCCe'], true)) {
+            || ! in_array($root, ['eventoCancNFe', 'envEventoCancNFe', 'retEnvEventoCancNFe', 'retConsSitNFe', 'CCe', 'envCCe', 'retEnvCCe', 'procCCeNFe'], true)) {
             throw new RuntimeException('Invalid explicit event schema.');
         }
         $package = dirname((new ReflectionClass(Tools::class))->getFileName(), 2);

@@ -17,7 +17,7 @@ final class NFeCorrectionXml
 
     public static function schemaPath(string $schema, string $root): string
     {
-        if (! in_array($root, ['CCe', 'envCCe', 'retEnvCCe'], true)) {
+        if (! in_array($root, ['CCe', 'envCCe', 'retEnvCCe', 'procCCeNFe'], true)) {
             throw new RuntimeException('Invalid explicit correction schema.');
         }
 

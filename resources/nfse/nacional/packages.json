@@ -1,0 +1,170 @@
+{
+  "nt004-20260209": {
+    "xmlVersion": "1.01",
+    "environment": 1,
+    "files": {
+      "DPS_v1.01.xsd": "fe45e5250a48e519aba89fc6a472863b8e602ed957778fb64692804933a00d0c",
+      "NFSe_v1.01.xsd": "af0bd2d8c50acba3d9c3f3f515426eca083b3f66e3211ce8dd48a7cf101818b8",
+      "tiposComplexos_v1.01.xsd": "e8e09d525574cc224ca6d1f8d8eb0366043ab2a3aa8d0d234058e6244d60e371",
+      "tiposSimples_v1.01.xsd": "8a4315ed9700d3375aa8ee444d01d610022bdb220bfc053ea5d26f21cdeec921",
+      "xmldsig-core-schema.xsd": "49848f732663aecb618d72ad6130c5c3240f0a10f3a1a8544b7d48a6c726046f"
+    },
+    "eventFiles": {
+      "pedRegEvento_v1.01.xsd": "e90b6816d29cca0bd5ed8f86ad98d3b7b0d8bbfc11a7583e6ff8f98170fd4009",
+      "evento_v1.01.xsd": "986d0a1c4d27454f712169849aa7c2380aaa4560bd9c920e0ff03ba6599ae28b",
+      "tiposEventos_v1.01.xsd": "1b32bea21089dc232d78b62d805e9c07382f440d4e0ea2cb3fb6b82ebde68c11"
+    }
+  },
+  "nt009-restrita-20261124": {
+    "xmlVersion": "1.01",
+    "environment": 2,
+    "files": {
+      "DPS_v1.01.xsd": "fe45e5250a48e519aba89fc6a472863b8e602ed957778fb64692804933a00d0c",
+      "NFSe_v1.01.xsd": "af0bd2d8c50acba3d9c3f3f515426eca083b3f66e3211ce8dd48a7cf101818b8",
+      "tiposComplexos_v1.01.xsd": "3e72f4d443dfefb6c9eb97c97719261e2c0bba7a1542193729a1799ac3abdb96",
+      "tiposSimples_v1.01.xsd": "e20074f552b2000227adcc89492ed9485b776ea96695b693444001d70c441e0c",
+      "xmldsig-core-schema.xsd": "8c9792a056aedcadfc95bf16f2d7448a35da40df71533e20aea37d0329980c48"
+    },
+    "operationIndicators": {
+      "version": "1.03.00",
+      "validFrom": "2026-11-01",
+      "codes": [
+        "010101",
+        "010102",
+        "010103",
+        "010106",
+        "020101",
+        "020102",
+        "020201",
+        "020202",
+        "020301",
+        "020401",
+        "030101",
+        "030102",
+        "040101",
+        "050101",
+        "050102",
+        "050201",
+        "060101",
+        "070101",
+        "070102",
+        "100101",
+        "100102",
+        "100201",
+        "100301",
+        "100302",
+        "100401",
+        "100501",
+        "100502",
+        "100601"
+      ]
+    },
+    "eventFiles": {
+      "pedRegEvento_v1.01.xsd": "e90b6816d29cca0bd5ed8f86ad98d3b7b0d8bbfc11a7583e6ff8f98170fd4009",
+      "evento_v1.01.xsd": "986d0a1c4d27454f712169849aa7c2380aaa4560bd9c920e0ff03ba6599ae28b",
+      "tiposEventos_v1.01.xsd": "1b32bea21089dc232d78b62d805e9c07382f440d4e0ea2cb3fb6b82ebde68c11"
+    }
+  },
+  "nt009-producao-20261208": {
+    "directory": "nt009-20261208",
+    "xmlVersion": "1.02",
+    "environment": 1,
+    "files": {
+      "DPS_v1.02.xsd": "9a63a03fc220eb1859075354fd32e7acd96c0903ee905c5dd0ca928074c25a07",
+      "NFSe_v1.02.xsd": "c0ff9343af22ba9672882eddffa1f0c8a5718da6aa00e644dfbb436088898d90",
+      "tiposComplexos_v1.02.xsd": "e54883863f2add2dd7e14586cfc56519e2a79422e0d8bca113e962b921effe77",
+      "tiposSimples_v1.02.xsd": "62b3de90b9678a587b00da737866399157c11368e3a673686d6ea65f275b9a6a",
+      "xmldsig-core-schema.xsd": "8c9792a056aedcadfc95bf16f2d7448a35da40df71533e20aea37d0329980c48"
+    },
+    "operationIndicators": {
+      "version": "1.03.00",
+      "validFrom": "2026-11-01",
+      "codes": [
+        "010101",
+        "010102",
+        "010103",
+        "010106",
+        "020101",
+        "020102",
+        "020201",
+        "020202",
+        "020301",
+        "020401",
+        "030101",
+        "030102",
+        "040101",
+        "050101",
+        "050102",
+        "050201",
+        "060101",
+        "070101",
+        "070102",
+        "100101",
+        "100102",
+        "100201",
+        "100301",
+        "100302",
+        "100401",
+        "100501",
+        "100502",
+        "100601"
+      ]
+    },
+    "eventFiles": {
+      "pedRegEvento_v1.02.xsd": "4577cd8b7ecfa97cf7feb48b34be9c03c67732895768528cc7d7833f37357a03",
+      "evento_v1.02.xsd": "72152f2610bc515d3b7a7ea51def03b2786c09c3c8d57487e7c62493e5de9e38",
+      "tiposEventos_v1.02.xsd": "4e9ddebf9b88fc1841bda6658d8fce74a86041609372eb73b2add73bfc20faf0"
+    }
+  },
+  "nt009-restrita-20261208": {
+    "directory": "nt009-20261208",
+    "xmlVersion": "1.02",
+    "environment": 2,
+    "files": {
+      "DPS_v1.02.xsd": "9a63a03fc220eb1859075354fd32e7acd96c0903ee905c5dd0ca928074c25a07",
+      "NFSe_v1.02.xsd": "c0ff9343af22ba9672882eddffa1f0c8a5718da6aa00e644dfbb436088898d90",
+      "tiposComplexos_v1.02.xsd": "e54883863f2add2dd7e14586cfc56519e2a79422e0d8bca113e962b921effe77",
+      "tiposSimples_v1.02.xsd": "62b3de90b9678a587b00da737866399157c11368e3a673686d6ea65f275b9a6a",
+      "xmldsig-core-schema.xsd": "8c9792a056aedcadfc95bf16f2d7448a35da40df71533e20aea37d0329980c48"
+    },
+    "operationIndicators": {
+      "version": "1.03.00",
+      "validFrom": "2026-11-01",
+      "codes": [
+        "010101",
+        "010102",
+        "010103",
+        "010106",
+        "020101",
+        "020102",
+        "020201",
+        "020202",
+        "020301",
+        "020401",
+        "030101",
+        "030102",
+        "040101",
+        "050101",
+        "050102",
+        "050201",
+        "060101",
+        "070101",
+        "070102",
+        "100101",
+        "100102",
+        "100201",
+        "100301",
+        "100302",
+        "100401",
+        "100501",
+        "100502",
+        "100601"
+      ]
+    },
+    "eventFiles": {
+      "pedRegEvento_v1.02.xsd": "4577cd8b7ecfa97cf7feb48b34be9c03c67732895768528cc7d7833f37357a03",
+      "evento_v1.02.xsd": "72152f2610bc515d3b7a7ea51def03b2786c09c3c8d57487e7c62493e5de9e38",
+      "tiposEventos_v1.02.xsd": "4e9ddebf9b88fc1841bda6658d8fce74a86041609372eb73b2add73bfc20faf0"
+    }
+  }
+}

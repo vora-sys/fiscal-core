@@ -1,0 +1,13 @@
+# Transporte SOAP com validação TLS — #3359
+
+Achado confirmado nas instalações reais NFePHP5.2.6 e5.2.11: o SoapCurl herdado grava CURLOPT_SSL_VERIFYPEER=0 em send. A fábrica Runtime chama disableSecurity(false), mas essa opção só restaura a validação do hostname; não ativa a verificação da cadeia. Fornecer CAINFO também não reativa a opção desabilitada. Fontes e hashes estão em TLS-TRANSPORTE-3359.json.
+
+A documentação primária do libcurl diferencia [cadeia de confiança](https://curl.se/libcurl/c/CURLOPT_SSL_VERIFYPEER.html) e [hostname](https://curl.se/libcurl/c/CURLOPT_SSL_VERIFYHOST.html). Ambas devem ser verificadas pelo transporte.
+
+A correção pertence ao Runtime do fiscal-core, sem alterar vendor ou introduzir motor na API. Deve manter a interface SoapInterface, payload exato, certificado por operação, chave temporária cifrada e cleanup. Usar HTTPS com cadeia/hostname obrigatórios, sem fallback inseguro ou redirects. Permitir bundle confiável explícito além do trust store do sistema. A prova deve usar TLS real em loopback isolado, cobrindo CA confiável, cadeia não confiável e hostname incorreto; mocks de opções não bastam.
+
+Correção implementada em89f05f2: VerifiedSoapTransport pertence ao Runtime, implementa SoapInterface por SoapBase e faz uma única execução cURL direta por chamada. Cadeia e hostname são obrigatórios, somenteHTTPS/TLS1.2+, sem redirects, fallback inseguro, debug ou loop de retry. Reutiliza o envelope e a gestão de chaves do pacote, com chave privada cifrada. O bundle explícito inválido não cai silenciosamente no trust store padrão. A dependência vendorizada permanece intacta.
+
+Fixtures TLS reais usam apenas loopback em container com network none, CA privada efêmera e certificados sintéticos; não alteram trust store global. O controle negativo reproduz a aceitação insegura do SoapCurl herdado. O transporte corrigido rejeita cadeia não confiável e hostname incorreto antes do HTTP, preserva bytes SOAP1.1/1.2 e resposta, aplica a mesma regra ao WSDL, rejeita HTTP302/500 e prova o certificado exato em mTLS A→B→A. Não se alega homologação SEFAZ, confiançaICP dos certificados sintéticos ou limite de streaming da resposta.
+
+Runtime completo:139 testes/2306 verificações aprovados em instalações Composer reais com NFePHP5.2.6 e5.2.11, PHP8.4.22. AnáliseRuntime e Pint4 passam; Unit e análise integral ainda em andamento neste checkpoint. Logs e comandos em TLS-TRANSPORTE-3359.json. Publicação/CI PHP8.1/8.2 e adoção genuína pela API pendentes. A API mantém composição43, preparação offline e processadores desabilitados. Sem transmissão fiscal, merge, tag ou release.
