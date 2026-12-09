@@ -2,6 +2,8 @@
 
 namespace Tests\Unit\Utils;
 
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Facade\UtilsFacade;
 
@@ -89,8 +91,13 @@ class UtilsFacadeTest extends TestCase
     }
 
     /** @test */
+    #[Test]
+    #[Group('external')]
     public function deve_consultar_cep_formato_valido(): void
     {
+        if (getenv('ENABLE_EXTERNAL_TESTS') !== 'true') {
+            $this->markTestSkipped('Consulta externa requer ENABLE_EXTERNAL_TESTS=true.');
+        }
         $ceps_validos = [
             '01310-100',
             '01310100',
@@ -111,8 +118,13 @@ class UtilsFacadeTest extends TestCase
     }
 
     /** @test */
+    #[Test]
+    #[Group('external')]
     public function deve_listar_bancos_brasileiros(): void
     {
+        if (getenv('ENABLE_EXTERNAL_TESTS') !== 'true') {
+            $this->markTestSkipped('Consulta externa requer ENABLE_EXTERNAL_TESTS=true.');
+        }
         $resultado = $this->utils->listarBancos();
 
         if (! $resultado->isSuccess()) {
@@ -132,8 +144,13 @@ class UtilsFacadeTest extends TestCase
     }
 
     /** @test */
+    #[Test]
+    #[Group('external')]
     public function deve_consultar_banco_especifico(): void
     {
+        if (getenv('ENABLE_EXTERNAL_TESTS') !== 'true') {
+            $this->markTestSkipped('Consulta externa requer ENABLE_EXTERNAL_TESTS=true.');
+        }
         $resultado = $this->utils->consultarBanco('001'); // Banco do Brasil
 
         if (! $resultado->isSuccess()) {
@@ -146,8 +163,13 @@ class UtilsFacadeTest extends TestCase
     }
 
     /** @test */
+    #[Test]
+    #[Group('external')]
     public function deve_verificar_status_apis_externas(): void
     {
+        if (getenv('ENABLE_EXTERNAL_TESTS') !== 'true') {
+            $this->markTestSkipped('Consulta externa requer ENABLE_EXTERNAL_TESTS=true.');
+        }
         $resultado = $this->utils->verificarStatusAPIs();
 
         $this->assertTrue($resultado->isSuccess());
@@ -178,8 +200,13 @@ class UtilsFacadeTest extends TestCase
     }
 
     /** @test */
+    #[Test]
+    #[Group('external')]
     public function deve_listar_municipios_por_uf(): void
     {
+        if (getenv('ENABLE_EXTERNAL_TESTS') !== 'true') {
+            $this->markTestSkipped('Consulta externa requer ENABLE_EXTERNAL_TESTS=true.');
+        }
         $ufs_teste = ['SP', 'RJ', 'MG'];
 
         foreach ($ufs_teste as $uf) {
@@ -201,8 +228,13 @@ class UtilsFacadeTest extends TestCase
     }
 
     /** @test */
+    #[Test]
+    #[Group('external')]
     public function deve_consultar_ddd_valido(): void
     {
+        if (getenv('ENABLE_EXTERNAL_TESTS') !== 'true') {
+            $this->markTestSkipped('Consulta externa requer ENABLE_EXTERNAL_TESTS=true.');
+        }
         $ddds_teste = ['11', '21', '31', '47'];
 
         foreach ($ddds_teste as $ddd) {
@@ -219,8 +251,13 @@ class UtilsFacadeTest extends TestCase
     }
 
     /** @test */
+    #[Test]
+    #[Group('external')]
     public function deve_listar_feriados_nacionais(): void
     {
+        if (getenv('ENABLE_EXTERNAL_TESTS') !== 'true') {
+            $this->markTestSkipped('Consulta externa requer ENABLE_EXTERNAL_TESTS=true.');
+        }
         $ano = date('Y');
         $resultado = $this->utils->listarFeriados($ano);
 

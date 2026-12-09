@@ -2,11 +2,26 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2).'/Support/NFSeMunicipalContractFixture.php';
+
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Support\NFSeMunicipalCatalog;
+use Tests\Support\NFSeMunicipalContractFixture;
 
 final class NFSeMunicipalCatalogTest extends TestCase
 {
+    protected function tearDown(): void
+    {
+        NFSeMunicipalContractFixture::reset();
+        parent::tearDown();
+    }
+
+    protected function setUp(): void
+    {
+        NFSeMunicipalContractFixture::forTest($this->name());
+        parent::setUp();
+    }
+
     private function fixturePath(): string
     {
         return dirname(__DIR__, 3).'/config/nfse/providers-catalog.json';

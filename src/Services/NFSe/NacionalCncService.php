@@ -164,6 +164,7 @@ final class NacionalCncService implements NfseNacionalCncInterface
         $key = 'nfse:cnc:'.sha1(json_encode([
             'query' => $query,
             'inscricao_municipal_referencia' => $inscricaoMunicipal,
+            'representation_version' => 2,
         ]) ?: '');
 
         return [$query, $key, $inscricaoMunicipal];
@@ -219,22 +220,8 @@ final class NacionalCncService implements NfseNacionalCncInterface
     /** @return list<array<string,mixed>> */
     private function normalizeRecords(array $records): array
     {
-        return array_map(
-            fn (array $record): array => $this->normalizeRecord($record),
-            array_values(array_filter($records, 'is_array')),
-        );
-    }
-
-    /** @param array<string,mixed> $record @return array<string,mixed> */
-    private function normalizeRecord(array $record): array
-    {
-        foreach (['InfCad', 'infCad'] as $infoKey) {
-            if (is_array($record[$infoKey] ?? null)) {
-                $record[$infoKey] = $this->trimMunicipalRegistrationFields($record[$infoKey]);
-            }
-        }
-
-        return $this->trimMunicipalRegistrationFields($record);
+        // A IM retornada pelo CNC e opaca: normalizar apenas para comparar, nunca para transmitir.
+        return array_values(array_filter($records, 'is_array'));
     }
 
     /** @param array<string,mixed> $data @return array<string,mixed> */
@@ -243,23 +230,8 @@ final class NacionalCncService implements NfseNacionalCncInterface
         if (is_array($data['cadastros'] ?? null) && array_is_list($data['cadastros'])) {
             $data['cadastros'] = $this->normalizeRecords($data['cadastros']);
         }
-        if (is_array($data['correspondencia'] ?? null)) {
-            $data['correspondencia'] = $this->normalizeRecord($data['correspondencia']);
-        }
 
         return $data;
-    }
-
-    /** @param array<string,mixed> $values @return array<string,mixed> */
-    private function trimMunicipalRegistrationFields(array $values): array
-    {
-        foreach (['InscricaoMunicipal', 'inscricaoMunicipal', 'indicadorMunicipal', 'IM'] as $key) {
-            if (is_string($values[$key] ?? null)) {
-                $values[$key] = trim($values[$key]);
-            }
-        }
-
-        return $values;
     }
 
     /** @param list<array<string,mixed>> $records @return array<string,mixed>|null */
