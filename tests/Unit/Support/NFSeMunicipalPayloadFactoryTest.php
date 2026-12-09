@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once dirname(__DIR__, 2).'/Support/NFSeMunicipalContractFixture.php';
+
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use sabbajohn\FiscalCore\Contracts\NFSeOperationalIntrospectionInterface;
@@ -10,11 +12,19 @@ use sabbajohn\FiscalCore\Support\NFSeMunicipalPreviewSupport;
 use sabbajohn\FiscalCore\Support\NFSeSchemaResolver;
 use sabbajohn\FiscalCore\Support\NFSeSchemaValidator;
 use sabbajohn\FiscalCore\Support\ProviderRegistry;
+use Tests\Support\NFSeMunicipalContractFixture;
 
 final class NFSeMunicipalPayloadFactoryTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        NFSeMunicipalContractFixture::forTest($this->name());
+        parent::setUp();
+    }
+
     protected function tearDown(): void
     {
+        NFSeMunicipalContractFixture::reset();
         ProviderRegistry::getInstance()->reload();
     }
 

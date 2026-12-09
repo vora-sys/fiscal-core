@@ -2,9 +2,9 @@
 
 namespace sabbajohn\FiscalCore\Adapters\NF\Nodes;
 
+use NFePHP\NFe\Make;
 use sabbajohn\FiscalCore\Adapters\NF\Core\NotaNodeInterface;
 use sabbajohn\FiscalCore\Adapters\NF\DTO\EmitenteDTO;
-use NFePHP\NFe\Make;
 
 /**
  * Node para tag <emit> (Emitente)
@@ -34,7 +34,7 @@ class EmitenteNode implements NotaNodeInterface
         $enderEmit = (object) [
             'xLgr' => mb_substr(trim($this->dto->logradouro), 0, 60),
             'nro' => $this->dto->numero,
-            'xCpl' => mb_substr(trim($this->dto->complemento), 0, 60),
+            'xCpl' => mb_substr(trim($this->dto->complemento ?? ''), 0, 60),
             'xBairro' => $this->dto->bairro,
             'cMun' => $this->dto->codigoMunicipio,
             'xMun' => mb_substr(trim($this->dto->nomeMunicipio), 0, 60),
