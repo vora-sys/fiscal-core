@@ -51,7 +51,7 @@ final class VerifiedSoapTransportTest extends TestCase
         return Certificate::readPfx(file_get_contents($f['path']), $f['password']);
     }
 
-    private function server(int $status = 200, string $body = "\n<response>synthetic</response>\n", ?Certificate $client = null): array
+    private function server(int $status = 200, string $body = "\n<response>synthetic</response>\n", ?Certificate $client = null, array $responseOptions = []): array
     {
         $directory = sys_get_temp_dir().'/fiscal-tls-'.bin2hex(random_bytes(12));
         mkdir($directory, 0700);
@@ -75,7 +75,7 @@ final class VerifiedSoapTransportTest extends TestCase
         file_put_contents($directory.'/server.pem', $pem);
         file_put_contents($directory.'/server.key', $keyPem);
         chmod($directory.'/server.key', 0600);
-        file_put_contents($directory.'/response.json', json_encode(compact('status', 'body'), JSON_THROW_ON_ERROR));
+        file_put_contents($directory.'/response.json', json_encode(compact('status', 'body') + $responseOptions, JSON_THROW_ON_ERROR));
         $process = proc_open([PHP_BINARY, __DIR__.'/../Support/tls-soap-server.php', $directory], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         self::assertIsResource($process);
         $this->processes[] = [$process, $pipes];
@@ -103,6 +103,79 @@ final class VerifiedSoapTransportTest extends TestCase
             self::assertTrue(count(array_filter($keys, static fn ($path) => str_contains(file_get_contents($path), 'ENCRYPTED PRIVATE KEY'))) > 0);
             unset($soap);
             self::assertSame([], glob($directory.'/client/certs/*.pem'));
+        }
+    }
+
+    public function test_body_at_one_mib_is_preserved_exactly_for_fixed_chunked_and_close_delimited_responses(): void
+    {
+        $body = '<r>'.str_repeat('x', 1048576 - 7).'</r>';
+        foreach ([[], ['chunked' => true], ['without_length' => true]] as $options) {
+            [$directory, $port] = $this->server(body: $body, responseOptions: $options);
+            $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+            self::assertSame($body, $soap->send('https://localhost:'.$port, request: '<request/>'));
+            self::assertSame($body, $soap->responseBody);
+        }
+    }
+
+    public function test_oversized_bodies_abort_and_never_expose_a_successful_or_partial_response(): void
+    {
+        $body = '<r>'.str_repeat('x', 1048576 - 6).'</r>';
+        foreach ([[], ['chunked' => true], ['without_length' => true]] as $options) {
+            [$directory, $port] = $this->server(body: $body, responseOptions: $options);
+            $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+            try {
+                $soap->send('https://localhost:'.$port, request: '<request/>');
+                self::fail('Oversized HTTP body accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('SOAP HTTPS exchange failed.', $error->getMessage());
+                self::assertSame('', $soap->responseBody);
+                self::assertSame('', $soap->responseHead);
+                self::assertFileExists($directory.'/captured.json');
+            }
+        }
+    }
+
+    public function test_header_budget_includes_interim_responses_and_chunked_trailers(): void
+    {
+        $pad = 'X-Pad: '.str_repeat('x', 40000)."\r\n";
+        foreach ([['extra_headers' => $pad.$pad],
+            ['interim' => "HTTP/1.1 100 Continue\r\n".$pad."\r\n", 'extra_headers' => $pad],
+            ['extra_headers' => $pad, 'chunked' => true, 'trailers' => $pad]] as $options) {
+            [$directory, $port] = $this->server(responseOptions: $options);
+            $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+            try {
+                $soap->send('https://localhost:'.$port, request: '<request/>');
+                self::fail('Oversized HTTP headers accepted.');
+            } catch (RuntimeException $error) {
+                self::assertSame('SOAP HTTPS exchange failed.', $error->getMessage());
+                self::assertSame('', $soap->responseBody);
+                self::assertSame('', $soap->responseHead);
+            }
+        }
+    }
+
+    public function test_wsdl_has_the_same_body_limit(): void
+    {
+        [$directory, $port] = $this->server(body: '<definitions>'.str_repeat('x', 1048576).'</definitions>');
+        $soap = (new CurlSoapTransportFactory(2, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('SOAP HTTPS exchange failed.');
+        $soap->checkWsdlActive('https://localhost:'.$port);
+    }
+
+    public function test_total_timeout_does_not_add_twenty_seconds_after_connecting(): void
+    {
+        [$directory, $port] = $this->server(responseOptions: ['delay_microseconds' => 2300000]);
+        $soap = (new CurlSoapTransportFactory(1, $directory.'/ca.pem'))->create($this->certificate(), $directory.'/client');
+        $started = hrtime(true);
+        try {
+            $soap->send('https://localhost:'.$port, request: '<request/>');
+            self::fail('Response after total timeout accepted.');
+        } catch (RuntimeException $error) {
+            self::assertSame('SOAP HTTPS exchange failed.', $error->getMessage());
+            self::assertLessThan(2.2, (hrtime(true) - $started) / 1e9);
+            self::assertFileExists($directory.'/captured.json');
+            self::assertSame('', $soap->responseBody);
         }
     }
 
