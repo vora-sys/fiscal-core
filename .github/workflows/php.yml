@@ -52,6 +52,9 @@ jobs:
     - name: Run explicit runtime static analysis
       run: composer analyse:runtime
 
+    - name: Run offline CCG/GTIN tests
+      run: php vendor/bin/phpunit --no-progress tests/Unit/ConsultaGtinCcgTest.php
+
     - name: Run CI test suite
       env:
         ENABLE_EXTERNAL_TESTS: "false"
