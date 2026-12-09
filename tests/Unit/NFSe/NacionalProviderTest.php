@@ -880,6 +880,34 @@ class NacionalProviderTest extends TestCase
         $this->assertTrue($result);
     }
 
+    public function test_cancelamento_102_preserva_a_chave_na_rota_e_no_pedido(): void
+    {
+        $chave = '355030822'.'AB222333000181'.str_repeat('1', 22).'AB9Z'.'5';
+        $calls = [];
+        $config = $this->buildConfig(function ($method, $path, $body) use (&$calls) {
+            $calls[] = compact('method', 'path', 'body');
+
+            return '{"tipoAmbiente":2}';
+        });
+        $config['evento_versao'] = '1.02';
+        $provider = new NacionalProvider($config);
+        self::assertTrue($provider->cancelar('NFS'.$chave, 'Cancelamento por erro operacional'));
+        self::assertSame('/nfse/'.$chave.'/eventos', $calls[0]['path']);
+        $body = json_decode($calls[0]['body'], true, flags: JSON_THROW_ON_ERROR);
+        $xml = gzdecode(base64_decode($body['pedidoRegistroEventoXmlGZipB64'], true));
+        self::assertStringContainsString('versao="1.02"', $xml);
+        self::assertStringContainsString('Id="PRE'.$chave.'101101"', $xml);
+        self::assertStringContainsString('<chNFSe>'.$chave.'</chNFSe>', $xml);
+
+        $config['evento_versao'] = '1.01';
+        try {
+            (new NacionalProvider($config))->cancelar($chave, 'Cancelamento por erro operacional');
+            self::fail('Chave alfanumérica aceita no leiaute anterior.');
+        } catch (\InvalidArgumentException) {
+            self::assertCount(1, $calls);
+        }
+    }
+
     public function test_consultar_por_rps_valida_campos_obrigatorios(): void
     {
         $provider = new NacionalProvider($this->buildConfig(fn ($method = null, $path = null, $body = null, $headers = []) => '<ok/>'));

@@ -1,0 +1,47 @@
+{
+  "task": 3359,
+  "related_task": 3392,
+  "base_sdk": "4017ec999837b55bf7ffe6467d33dc2eebdc42ec",
+  "tested_source": "4326b0a66d5e3fbb7aa491d7d7a04782decc770f",
+  "limits": {
+    "response_body_bytes": 1048576,
+    "cumulative_header_bytes": 65536,
+    "total_timeout_seconds": "configured soaptimeout, no +20"
+  },
+  "runtime": {
+    "tests": 147,
+    "assertions": 2444,
+    "exit_code": 0,
+    "php": "8.4.22",
+    "phpunit": "10.5.63",
+    "network": "none, loopback TLS only"
+  },
+  "counterexample": {
+    "source": "77f4acf1c73138d31fa89337b8addb5b15f7ca29",
+    "tests": 5,
+    "assertions": 24,
+    "failures": 4,
+    "exit_code": 1
+  },
+  "controls": [
+    "exact inclusive boundaries",
+    "fixed/chunked/close-delimited body",
+    "interim/trailer cumulative headers",
+    "WSDL budget",
+    "TLS/mTLS/hostname verification",
+    "NFePHP quoted SOAPAction and injection refusal",
+    "real signed request captured before timeout/overflow",
+    "one guard and send per operation; no automatic retry",
+    "unknown without partial response; following synthetic authorization"
+  ],
+  "static": {
+    "composer_strict": true,
+    "pint_files": 3,
+    "phpstan_runtime_memory_512m": "passed",
+    "initial_phpstan": "memory-limit failure"
+  },
+  "real_fiscal_transmissions": 0,
+  "api_adoption": "pending separate consumer proof",
+  "ci": "pending remote publication",
+  "goal_complete": false
+}
