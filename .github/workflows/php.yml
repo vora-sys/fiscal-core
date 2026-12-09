@@ -43,6 +43,9 @@ jobs:
     - name: Install dependencies
       run: composer install --prefer-dist --no-progress
 
+    - name: Audit installed dependencies
+      run: composer audit --locked --no-interaction
+
     - name: Run explicit runtime isolation tests
       run: composer test:runtime
 

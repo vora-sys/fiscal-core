@@ -24,7 +24,18 @@ final class NFeDocumentXml
 
     public static function load(#[\SensitiveParameter] string $xml): DOMDocument
     {
-        if ($xml === '' || strlen($xml) > self::MAX_BYTES || ! preg_match('//u', $xml)
+        return self::parse($xml, 'NFe', self::MAX_BYTES, false);
+    }
+
+    /** Fixed processed root; response namespace prefixes do not loosen signed request loading. */
+    public static function loadProcessed(#[\SensitiveParameter] string $xml): DOMDocument
+    {
+        return self::parse($xml, 'nfeProc', NFeResponseInterpreter::MAX_BYTES, true);
+    }
+
+    private static function parse(#[\SensitiveParameter] string $xml, string $root, int $maxBytes, bool $responsePrefixes): DOMDocument
+    {
+        if ($xml === '' || strlen($xml) > $maxBytes || ! preg_match('//u', $xml)
             || str_contains($xml, "\0") || preg_match('/<!DOCTYPE|<!ENTITY/i', $xml)) {
             throw new RuntimeException('Invalid bounded NFe XML.');
         }
@@ -35,12 +46,14 @@ final class NFeDocumentXml
             $dom->substituteEntities = false;
             $dom->preserveWhiteSpace = true;
             if (! $dom->loadXML($xml, LIBXML_NONET) || $dom->doctype !== null || ! self::bounded($dom)
-                || $dom->documentElement->namespaceURI !== self::NS || $dom->documentElement->localName !== 'NFe') {
+                || $dom->documentElement->namespaceURI !== self::NS || $dom->documentElement->localName !== $root) {
                 throw new RuntimeException('Invalid bounded NFe XML.');
             }
-            $prefixes = (new DOMXPath($dom))->query('//namespace::*[name() != "" and name() != "xml"]');
-            if ($prefixes === false || $prefixes->length !== 0) {
-                throw new RuntimeException('NFe namespace prefixes are not permitted.');
+            if (! $responsePrefixes) {
+                $prefixes = (new DOMXPath($dom))->query('//namespace::*[name() != "" and name() != "xml"]');
+                if ($prefixes === false || $prefixes->length !== 0) {
+                    throw new RuntimeException('NFe namespace prefixes are not permitted.');
+                }
             }
 
             return $dom;
@@ -90,7 +103,7 @@ final class NFeDocumentXml
 
     public static function validate(DOMDocument $dom, string $schema, string $root): void
     {
-        if (! preg_match('/^PL_[0-9]+_V[0-9]+(?:\.[0-9]+)*$/D', $schema) || ! in_array($root, ['nfe', 'enviNFe'], true)) {
+        if (! preg_match('/^PL_[0-9]+_V[0-9]+(?:\.[0-9]+)*$/D', $schema) || ! in_array($root, ['nfe', 'enviNFe', 'procNFe'], true)) {
             throw new RuntimeException('Invalid explicit NFe schema.');
         }
         $package = dirname((new ReflectionClass(Tools::class))->getFileName(), 2);
