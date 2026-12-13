@@ -75,6 +75,15 @@ class PagamentoNode implements NotaNodeInterface
             throw new \InvalidArgumentException('Pelo menos uma forma de pagamento é obrigatória');
         }
 
+        $codes = array_map(static fn ($pag) => $pag->tPag, $this->pagamentos->formas);
+        if ((in_array('90', $codes, true) && count($codes) !== 1)
+            || count(array_filter($codes, static fn ($code) => $code === '91')) > 1) {
+            throw new \InvalidArgumentException('Sem pagamento deve ser exclusivo e pagamento posterior deve aparecer somente uma vez');
+        }
+        if (array_intersect(['90', '91'], $codes) && ($this->pagamentos->troco ?? 0) != 0.0) {
+            throw new \InvalidArgumentException('Sem pagamento/pagamento posterior não permite troco');
+        }
+
         foreach ($this->pagamentos->formas as $pag) {
             if (empty($pag->tPag)) {
                 throw new \InvalidArgumentException('Tipo de pagamento é obrigatório');
@@ -84,8 +93,10 @@ class PagamentoNode implements NotaNodeInterface
                 throw new \InvalidArgumentException('Indicador do pagamento deve ser 0 (à vista) ou 1 (a prazo)');
             }
 
-            if (($pag->tPag === '90' && $pag->vPag < 0) || ($pag->tPag !== '90' && $pag->vPag <= 0)) {
-                throw new \InvalidArgumentException('Valor do pagamento deve ser maior que zero');
+            // NT 2025.001 v1.03, YA03-30: 90/91 exigem vPag zero.
+            if ((in_array($pag->tPag, ['90', '91'], true) && $pag->vPag != 0.0)
+                || (! in_array($pag->tPag, ['90', '91'], true) && $pag->vPag <= 0)) {
+                throw new \InvalidArgumentException('Sem pagamento/pagamento posterior exigem valor zero; demais pagamentos exigem valor positivo');
             }
 
             if ($pag->tPag === '99' && ($pag->xPag === null || mb_strlen($pag->xPag) < 2 || mb_strlen($pag->xPag) > 60)) {
