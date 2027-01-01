@@ -125,5 +125,9 @@ class CnpjResponseMappingTest extends TestCase
         $this->assertSame('89239110', $mapped['cep']);
         $this->assertSame('JOINVILLE', $mapped['municipio']);
         $this->assertSame('SC', $mapped['uf']);
+        $this->assertFalse($mapped['opcao_pelo_simples']); // Legacy field unchanged.
+        $this->assertNull($mapped['classificacao_crt']['optante_simples']);
+        $this->assertNull($mapped['classificacao_crt']['crt']);
+        $this->assertSame('indeterminado', $mapped['classificacao_crt']['status']);
     }
 }

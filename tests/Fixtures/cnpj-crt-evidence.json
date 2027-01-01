@@ -1,0 +1,19 @@
+[
+  {"case":"explicit_non_optante","source":{"_source":"brasil_api","opcao_pelo_simples":false,"opcao_pelo_mei":false},"crt":3,"status":"sugerido","motivo":"nao_optante"},
+  {"case":"simples_requires_sublimit_review","source":{"_source":"cnpj_ws","opcao_pelo_simples":true,"opcao_pelo_mei":false},"crt":1,"status":"sugerido","motivo":"pendente_sublimite"},
+  {"case":"mei","source":{"opcaoPeloMei":true,"opcaoPeloSimples":true},"crt":4,"status":"sugerido","motivo":"optante_mei"},
+  {"case":"mei_with_simples_missing","source":{"opcao_pelo_mei":true},"crt":4,"status":"sugerido","motivo":"optante_mei"},
+  {"case":"missing","source":{},"crt":null,"status":"indeterminado","motivo":"evidencia_incompleta"},
+  {"case":"explicit_null_not_false","source":{"opcao_pelo_simples":null,"opcao_pelo_mei":null},"crt":null,"status":"indeterminado","motivo":"evidencia_incompleta"},
+  {"case":"partial_non_optante","source":{"opcao_pelo_simples":false},"crt":null,"status":"indeterminado","motivo":"evidencia_incompleta"},
+  {"case":"partial_optante","source":{"opcao_pelo_simples":true},"crt":null,"status":"indeterminado","motivo":"evidencia_incompleta"},
+  {"case":"invalid_boolean","source":{"opcao_pelo_simples":"desconhecido","opcao_pelo_mei":"não"},"crt":null,"status":"indeterminado","motivo":"evidencia_incompleta"},
+  {"case":"contradictory_mei","source":{"opcao_pelo_simples":false,"opcao_pelo_mei":true},"crt":null,"status":"conflitante","motivo":"indicadores_conflitantes"},
+  {"case":"contradictory_aliases","source":{"opcao_pelo_simples":true,"opcaoPeloSimples":false,"opcao_pelo_mei":false},"crt":null,"status":"conflitante","motivo":"indicadores_conflitantes"},
+  {"case":"past_exclusion_conflict","source":{"opcao_pelo_simples":true,"opcao_pelo_mei":false,"data_opcao_pelo_simples":"2022-03-28","data_exclusao_do_simples":"2026-12-31"},"crt":null,"status":"conflitante","motivo":"datas_conflitantes"},
+  {"case":"historical_optant_current_excluded","source":{"opcao_pelo_simples":false,"opcao_pelo_mei":false,"data_opcao_pelo_simples":"2022-03-28","data_exclusao_do_simples":"2026-12-31"},"crt":3,"status":"sugerido","motivo":"nao_optante"},
+  {"case":"future_opt_in_conflict","source":{"opcao_pelo_simples":true,"opcao_pelo_mei":false,"data_opcao_pelo_simples":"2027-02-01"},"crt":null,"status":"conflitante","motivo":"datas_conflitantes"},
+  {"case":"source_stale_across_calendar_year","source":{"opcao_pelo_simples":true,"opcao_pelo_mei":false,"atualizado_em":"2026-12-31T12:00:00Z"},"crt":null,"status":"indeterminado","motivo":"fonte_desatualizada"},
+  {"case":"source_stale_before_effective_event","source":{"opcao_pelo_simples":false,"opcao_pelo_mei":false,"atualizado_em":"2027-01-02","data_exclusao_do_simples":"2027-01-03"},"crt":null,"status":"indeterminado","motivo":"fonte_desatualizada"},
+  {"case":"fresh_source","source":{"_source":"cnpj_ws","atualizado_em":"2027-01-03T10:00:00-03:00","opcao_pelo_simples":false,"opcao_pelo_mei":false},"crt":3,"status":"sugerido","motivo":"nao_optante"}
+]
