@@ -3,6 +3,7 @@
 namespace sabbajohn\FiscalCore\Facade;
 
 use sabbajohn\FiscalCore\Adapters\BrasilAPIAdapter;
+use sabbajohn\FiscalCore\Support\CnpjCrtClassification;
 use sabbajohn\FiscalCore\Support\FiscalResponse;
 use sabbajohn\FiscalCore\Support\ResponseHandler;
 
@@ -366,6 +367,7 @@ class UtilsFacade
             'email' => $resultado['email'] ?? '',
             'qsa' => $resultado['qsa'] ?? [],
             'regime_tributario' => $resultado['regime_tributario'] ?? [],
+            'classificacao_crt' => CnpjCrtClassification::fromLookup($resultado),
             'opcao_pelo_simples' => $resultado['opcao_pelo_simples'] ?? false,
             'data_opcao_pelo_simples' => $resultado['data_opcao_pelo_simples'] ?? null,
             'data_exclusao_do_simples' => $resultado['data_exclusao_do_simples'] ?? null,
